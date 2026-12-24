@@ -14,8 +14,8 @@ This repository is the template. You copy it into a real project and then work t
 ```
   YOU                         AGENT                                   YOU
   ───                         ─────                                   ───
-  /brief "what"     ──►  reads code, asks ≤3 questions,
-                         proposes size + planned data flow     ──►  ■ Stop 1  "ok"
+  /brief "what"     ──►  reads code, asks what is unclear,
+                         proposes size + flow before/after     ──►  ■ Stop 1  "ok"
                          (Large only: writes an OpenSpec plan) ──►  ■ Stop 2  "ok"
                          builds, runs tests, reviews itself,
                          explains what it built                ──►  ■ Stop 3  retell + "done"
@@ -66,9 +66,13 @@ You type only at the stops: answers, questions, "ok", and "done". Between the st
 
 | Size | When | Who builds | Plan lives in | Stops |
 | --- | --- | --- | --- | --- |
-| **Trivial** | A typo, a rename, one line | Agent, directly | Nowhere | None |
-| **Small** | One module, no behavior described in `openspec/specs/`, nothing risky | The agent in your session | `plans/<name>.md` | 1 and 3 |
-| **Large** | Anything bigger, or anything touching **data migration or deletion, auth or permissions, a public API or contract, payments, or security settings** (even one line) | A worker through `orca-delegate` | `openspec/changes/<name>/` | 1, 2 and 3 |
+| **Trivial** | A typo, a rename, one line, and not high risk | Agent, directly | Nowhere | None |
+| **Small** | Not high risk, and it fits in one session, however many modules it touches | The agent in your session | `plans/<name>.md` | 1 and 3 |
+| **Large** | High risk, or too big for one session | A worker through `orca-delegate` | `openspec/changes/<name>/` | 1, 2 and 3 |
+
+**High risk**, even in one line: data migration or deletion, auth or permissions, a breaking change to an API or contract another system uses, payments, or security settings. Adding an optional field or a new endpoint is not a breaking change.
+
+A Small change that alters behavior described in `openspec/specs/` updates that spec in the same change.
 
 If you ask for a change without `/brief`, the agent asks you to type `/brief <what>` and waits.
 
@@ -77,34 +81,74 @@ If you ask for a change without `/brief`, the agent asks you to type `/brief <wh
 The agent:
 1. **Checks the previous change.** If there are uncommitted changes or an open PR/MR, it stops and tells you. Only a `fix/` for broken production may start while another change is open. If the previous PR has merged, it cleans up the old branch.
 2. **Reads** the code, `openspec/specs/`, and open changes, read-only. For a **bug**, it finds the root cause with evidence (`file:line`, input, wrong output). It never plans a fix for a guessed cause.
-3. **Asks** at most three questions, each with its recommended answer.
-4. **Sends Stop 1** in your language, in a fixed layout:
+3. **Asks** only what changes the plan and what the code does not answer. Small: at most three questions. Large: rounds of up to three, until nothing open would change the plan. For a bug or a Large change it first asks for your own guess, so you think before you see the answer ("skip" is fine). Every question looks like this:
 
 ```
-## signup-validation · Small (one module, nothing risky)
+---
 
-What:          Reject sign-ups with an invalid email
-Why:           Bad emails bounce the welcome mail (proposed)
-Out of scope:  Checking that the address exists
-Done when:     An invalid email shows an error and nothing is saved
-Cause:         (bugs only) the form skips validation, src/signup.ts:42
+### ❓ 1. What about old orders that already got two mails?
 
-Planned flow:
-  [Form] --email--> [Check format] --bad--> [Show error]
-                         │ ok
-                         ▼
-                    (DB: users) --> [Send welcome mail]   ✗ mail fails → user still saved
+The fix only covers new orders.
 
-Tasks:
-  1. Add the format check. Verify: npm test -- signup
-  2. Show the error under the field. Verify: manual check in the browser
+- **A. Leave them** (recommended): customers get no extra mail
+- **B. Send an apology**: customers get a third mail
+
+---
+
+Answer `1A 2A`, or `ok` to take every recommendation. Type `2?` when question 2 is unclear.
+```
+
+4. **Sends Stop 1** in your language, on one screen, in a fixed layout:
+
+````
+## duplicate-order-mail · Small · low risk (fits in one session)
+
+Each order sends one confirmation mail, because customers complain about getting two.
+
+**Cause:** a slow send is retried without checking whether the mail went out, src/mail.ts:42
+**Your guess:** right that it is sent twice; the retry causes it, not the button
+
+```
+BEFORE
+ 1. The customer places an order
+ 2. The system saves the order
+ 3. The system sends the confirmation mail
+      If sending takes too long: it assumes the mail was not sent, and sends it again
+ RESULT: the customer gets two mails
+
+AFTER
+ 1. The customer places an order
+ 2. The system saves the order
+ 3. [NEW] The system checks: was a mail already sent for this order?
+      Yes: it stops here
+      No:  it goes on to step 4
+ 4. [CHANGED] The system sends the mail and records "sent"
+      If sending fails: nothing is recorded, and it tries again later
+ RESULT: the customer gets one mail
+```
+
+Technical names: step 3 is an idempotency check
+
+**Please check**
+- Assumption: old orders that got two mails are left alone
+- Follows: the duplicate check of the invoice export, src/invoice.ts:88
+- Risk: a crash between sending and recording can still send a second mail
+- Out of scope: the wording of the mail
+
+**Done when:** a slow mail service still leads to one mail per order
+
+**Tasks**
+1. Add a test that sends twice after a timeout. Verify: npm test -- mail fails on it
+2. Check and record "sent". Verify: npm test -- mail passes
 
 Say ok and I will build it.
-```
+````
 
-**The planned flow** follows the data, not the code: input, each step, where data is stored, output. It uses no file or function names, so you can judge it without reading code. It must show at least one `✗` failure path. When no data moves (docs, wording, one config value), it says `Flow: none (<reason>)`.
+**The flow** is written for someone who does not read code: before and after, one "who does what" per step, what happens when something fails, and what the user sees at the end. Technical terms sit in one line below it. The step numbers stay the same until Stop 3, so you can say "step 3 is wrong". When nothing changes for a user or for the data, it says `Flow: none (<reason>)`.
 
-**■ Stop 1.** You check the brief, the flow, and the size (for Small, also the tasks), then say "ok". After that, the agent cuts the branch `feat|fix|chore/<name>` from an up-to-date `main`.
+**Please check** holds what is easy to miss: what the agent decided without asking, which existing code it will imitate, and what can still go wrong.
+
+**■ Stop 1.** You check the flow, the points under "Please check", and the size (for Small, also the tasks), then say "ok". After that, the agent cuts the branch `feat|fix|chore/<name>` from an up-to-date `main`.
 
 ### ② Plan (Large only): `/opsx:propose <name>`
 
@@ -144,7 +188,7 @@ One screen, in your language, in this order:
 | Part | What you get |
 | --- | --- |
 | Summary | **Before → now**, and what a user notices |
-| Flow | The actual data flow, drawn like the planned one, with no code names |
+| Flow | What the built code does, written like AFTER in the planned flow, with the same step numbers |
 | Example run | One concrete input traced step by step to what the user sees |
 | Planned vs actual | One row per step: `file:line` and a mark: `✓` as planned, `⚠` differs, `+` added, `−` missing |
 | Decisions | Up to five, each with its reason |
@@ -172,7 +216,9 @@ Then `/clear` before the next change.
 | You type | When | What happens |
 | --- | --- | --- |
 | `/brief <what>` | Starting any non-trivial change or bug | Brief, questions, Stop 1 |
-| answers, `ok` | At Stop 1 and Stop 2 | The agent continues to the next step |
+| `1A 2B`, or `ok` for every recommendation | When the brief asks questions | The agent goes on to Stop 1; `2?` explains question 2 again |
+| your guess, or `skip` | Before a bug's cause or a Large flow is shown | Stop 1 says what was right and what differs |
+| `ok` | At Stop 1 and Stop 2 | The agent continues to the next step |
 | `build with <model> <effort>` | At Stop 2 | Overrides the worker model for this change |
 | your retelling, questions, finding numbers | At Stop 3 | Checks your understanding; picked findings are fixed |
 | `skip` | At the retell question | Skips the retell |

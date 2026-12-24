@@ -70,7 +70,7 @@ You type only at the stops: answers, questions, "ok", and "done". Between the st
 | **Small** | Not high risk, and it fits in one session, however many modules it touches | The agent in your session | `plans/<name>.md` | 1 and 3 |
 | **Large** | High risk, or too big for one session | A worker through `orca-delegate` | `openspec/changes/<name>/` | 1, 2 and 3 |
 
-**High risk**, even in one line: data migration or deletion, auth or permissions, a breaking change to an API or contract another system uses, payments, or security settings. Adding an optional field or a new endpoint is not a breaking change.
+**High risk**, even in one line: changing or deleting data already stored (a new table or an empty column is not), auth or permissions (who may see or do what), a breaking change to an API or contract whose callers this change does not update, payments, or security settings. Adding an optional field or a new endpoint is not a breaking change.
 
 A Small change that alters behavior described in `openspec/specs/` updates that spec in the same change.
 
@@ -98,7 +98,7 @@ The fix only covers new orders.
 Answer `1A 2A`, or `ok` to take every recommendation. Type `2?` when question 2 is unclear.
 ```
 
-4. **Sends Stop 1** in your language, on one screen, in a fixed layout:
+4. **Sends Stop 1** in your language, in at most 45 lines, in a fixed layout. When only you can confirm the cause of a bug (live data, a setting), it first gives you one check to do and waits:
 
 ````
 ## duplicate-order-mail · Small · low risk (fits in one session)
@@ -140,6 +140,8 @@ Technical names: step 3 is an idempotency check
 **Tasks**
 1. Add a test that sends twice after a timeout. Verify: npm test -- mail fails on it
 2. Check and record "sent". Verify: npm test -- mail passes
+
+**Checked:** read the code and traced the retry. **Not checked:** the live mail service
 
 Say ok and I will build it.
 ````

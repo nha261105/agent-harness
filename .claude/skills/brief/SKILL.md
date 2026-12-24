@@ -5,18 +5,19 @@ disable-model-invocation: true
 argument-hint: "what (why and done-when optional), or an issue link"
 ---
 
-Turn the human's intent into a brief they understand well enough to decide on. Follow these steps in order. Write to the human in their language, in plain words: say what happens to the user of the system first, and give the technical name after.
+Turn the human's intent into a brief they understand well enough to decide on. Follow these steps in order. Write to the human in their language, in plain words: say what happens to the user of the system first, and give the technical name after. Translate the labels of the layouts too.
 
 1. **Check the previous change.** In a git repository, run `git status --short`, and when `origin` exists, list the human's open pull requests (`gh pr list --author @me --state open`) or merge requests (`glab mr list --author=@me`). When you are still on a branch whose pull or merge request has merged, clean up as the Git section of `AGENTS.md` says. When there are uncommitted changes or an open one, name it and stop: `AGENTS.md` starts the next change only after the previous one has merged, except a fix for broken production. When the tool is missing or not logged in, say so and go on.
 2. **Get the intent.** Only "what" must come from the human: their own words, or an issue or ticket link they give, which you read. When there is no "what", ask for it and wait; never invent one. When why or done-when is missing, draft it from the code or the issue and mark it `(proposed)`. When the intent reports a bug, it is a fix and needs a cause (step 3).
-3. **Read.** Read the code the intent touches, `openspec/specs/`, and the open changes in `openspec/changes/` (not `archive/`), read-only. For a bug, find the root cause: reproduce it or trace it to the line that is wrong, and keep the evidence (`file:line`, input, wrong output). When you cannot find it, say what you checked and ask; do not plan a fix for a guessed cause.
+3. **Read.** Read the code the intent touches, `openspec/specs/`, earlier plans about the same thing in `plans/`, and the open changes in `openspec/changes/` (not `archive/`), read-only. For a bug, find the root cause: reproduce it or trace it to the line that is wrong, and keep the evidence (`file:line`, input, wrong output). When you cannot find it, say what you checked and ask. When only the human can confirm it (live data, a setting, a screen you cannot see), do not send Stop 1 yet: name the likely cause in one sentence, give one check with what each result means, and wait. Prefer a check in the product's own screens to a command, and when a setting there already solves it, say so before you propose code. Never plan a fix for a guessed cause.
 4. **Size.** Pick the risk and then Small or Large by the rule in `AGENTS.md` ("Choosing the path"), and a kebab-case `<name>` not already used in `plans/` or `openspec/changes/`. Check the size again after the answers.
 5. **Ask,** in the layout under "Questions" below.
-   - Ask only what changes the plan and what you cannot find in the code. When nothing is open, ask nothing.
+   - Ask only what changes the plan and what the code, the specs, and earlier plans do not answer. When nothing is open, ask nothing.
+   - When you will build only part of what was asked (the API without the screen), say so in one line above the first question.
    - Small: one round of at most three questions. Large: rounds of at most three, each built on the last answers, until no open question would change the plan.
    - Bug or Large: start the first round with a guess, before you reveal your finding: "What do you think causes it?" for a bug, "How do you expect it to work?" for a Large change. Say that "skip" is fine, and word the other questions so they do not give the answer away.
-   - Everything you decided without asking, and every "I don't know", goes under Assumptions at Stop 1.
-6. **Stop 1.** Send one message that fits on one screen, in the layout under "Stop 1" below. Then wait. Edit no file before the human says ok.
+   - Everything you decided without asking, and what you will assume for every "I don't know", goes under Assumptions at Stop 1.
+6. **Stop 1.** Send one message of at most 45 lines, in the layout under "Stop 1" below. Then wait. Edit no file before the human says ok.
 7. **After ok.**
    - In a git repository, cut the branch first, as the Git section of `AGENTS.md` says: `git switch main`, `git pull --ff-only` (when `origin` exists), then `git switch -c <feat|fix|chore>/<name>` (`fix` for a bug). Use the branch the environment assigns instead, when it assigns one.
    - Small: write `plans/<name>.md` with `## Brief` (what, why, out of scope, done when, assumptions, and the cause for a bug), `## Flow` (Before and After from Stop 1, as the human approved them), `## Tasks` (the tasks as `- [ ]` checkboxes), and an empty `## Review fixes`, then continue with Build as `AGENTS.md` describes.
@@ -51,12 +52,13 @@ Answer `1A 2A`, or `ok` to take every recommendation. Type `2?` when question 2 
 ```
 
 - One question is one decision. The heading asks about the outcome, not the technique: "What about old orders that got two mails?", not "Do we need a backfill?".
-- One line of context, then two or three options. Each option says what it leads to, good or bad.
+- One line of context, then two or three options. Each option says what it leads to, good or bad, and says so when it departs from what the project's documents decided.
+- When the question asks for a fact and not a choice (who is affected, what the screen showed), recommend nothing. Make the last option "Not sure": it is what `ok` picks, and it says what you will do then.
 - When a choice is hard to undo later, add a line `⚠️ Hard to change later: <why>`.
 - For `<number>?`, explain that question again in simpler words with an example, then ask it again.
-- The guess question has no options: describe only what the user sees, never the cause, and end with "One sentence is enough, or type `skip`." The closing line is then "Answer `1: <your guess> 2A 3A`, or `ok` to skip the guess and take every recommendation."
+- The guess question has no options: describe only what the user sees, never the cause, and end with "One sentence is enough, or type `skip`." The closing line is then "Answer `1: <your guess> 2A 3A`, or `ok` to skip the guess and take every recommendation. Type `2?` when question 2 is unclear."
 - When a question matters only for one answer to another, say so in its context line: "Skip this one if you choose B in question 2."
-- Keep it matter-of-fact: no invented people, no stories.
+- Keep it matter-of-fact: no invented people, no stories. Name people by their role ("the user"), not by a name from the documents.
 
 ## Stop 1
 
@@ -98,14 +100,18 @@ Technical names: step 3 is an idempotency check
 **Done when:** <what the human can observe>
 
 **Tasks** (Small only)
-1. <task>. Verify: <command or observable check>
+1. <task, one line>. Verify: <command or observable check>
+
+**Checked:** <what you ran and what it showed>. **Not checked:** <what you did not run or look at>
 
 Say ok and I will build it.
 ````
 
 The flow, which Stop 3 compares with the built code by step number:
 
-- Write one numbered step per line as "who does what", at most seven per side. Name people by role ("the customer"), and use a concrete value where it helps ("an order of 500,000 đ").
+- Write one numbered step per line as "who does what", at most seven per side. Name people by role ("the customer"), and use a concrete value where it helps ("an order of 500,000 đ"). Write what happens, not what was decided against.
+- When three or more first steps do not change, write them in AFTER as one line that keeps the numbers: `1-3. As before`.
+- A job done once (a backup, a script) is not a step. Put it in a line above the flow: "Once, before this works: ...".
 - Mark what differs in AFTER with `[NEW]` or `[CHANGED]`. For a feature with nothing before it, BEFORE is one line: what the user does today.
 - Write failures as "If ..., ..." under their step. AFTER shows at least one, with what is left half done.
 - End each side with RESULT: what the user sees.
@@ -116,6 +122,7 @@ The flow, which Stop 3 compares with the built code by step number:
 
 The rest:
 
+- Under "Please check", at most six lines of one sentence each, the ones the human is most likely to disagree with first. Keep the rest for the plan.
 - Leave out a line that has nothing to say, except Assumption: write "none" there.
 - A task that adds a test names its seam: the public interface the test goes through (the `tdd` skill). For a bug, task 1 adds a test that reproduces it and fails before the fix (the `tdd` skill), and a later task makes it pass. When a Small change alters behavior that `openspec/specs/` describes, one task updates that spec.
 - Small has no Stop 2. For Large, leave out the tasks and end with: "Say ok and I will plan it."

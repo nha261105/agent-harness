@@ -6,7 +6,7 @@ This repository is a human-gated agent harness: the human decides what to build 
 
 ## Choosing the path
 
-**High risk**, even in one line: data migration or deletion, auth or permissions, a breaking change to an API or contract another system uses, payments, or security settings.
+**High risk**, even in one line: changing or deleting data already stored (a new table or an empty column is not), auth or permissions (who may see or do what), a breaking change to an API or contract whose callers this change does not update, payments, or security settings.
 
 A single, plainly small edit (a typo, a rename, one line) that is not high risk goes straight through. Everything else starts with `/brief`, which ends with a Small or Large proposal; when the human asks for such a change without it, ask them to type `/brief <what>` and wait. Small: not high risk, and you can build and check it in one session, however many modules it touches; you plan it in `plans/<name>.md` and build it yourself, and when it changes behavior that `openspec/specs/` describes, you update that spec in the same change. Large: high risk, or too big for one session; an OpenSpec change built by a worker through `orca-delegate`.
 

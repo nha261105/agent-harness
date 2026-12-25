@@ -18,6 +18,7 @@ This repository is the template. You copy it into a real project and then work t
                          proposes size + flow before/after     ──►  ■ Stop 1  "ok"
                          (Large only: writes an OpenSpec plan) ──►  ■ Stop 2  "ok"
                          builds, runs tests, reviews itself,
+                         tries the change for real,
                          explains what it built                ──►  ■ Stop 3  retell + "done"
                          archives, pushes, opens PR with auto-merge,
                          watches the pipeline, cleans up
@@ -155,7 +156,7 @@ Say ok and I will build it.
 ### ② Plan (Large only): `/opsx:propose <name>`
 
 The agent writes `openspec/changes/<name>/`:
-- `proposal.md`: the problem, the intent, and what is out of scope;
+- `proposal.md`: the problem, the intent, what is out of scope, and "Done when";
 - `specs/`: requirements, each with WHEN/THEN scenarios;
 - `design.md`: hard-to-reverse decisions and the data-flow diagram;
 - `tasks.md`: small tasks, each with a check.
@@ -186,8 +187,9 @@ Either way:
 
 1. `/code-review low` (Small) or `/code-review medium` (Large) looks for correctness bugs.
 2. `/ponytail-review` looks for over-engineering: what can be deleted or replaced by something that already exists.
+3. **Tries it for real** against each "Done when" of the brief: opens the screen, calls the endpoint, or runs the job on local or test data, and notes what it saw. Passing tests do not count. When it cannot run the change, or cannot tell that it stays away from production, it does not run it: it says so at Stop 3 and gives you the steps to try.
 
-Confirmed bugs are fixed without asking: they are written under `## Review fixes` in the plan and built, two rounds at most. Design, scope, and deletion findings wait for you at Stop 3.
+Confirmed bugs, and anything the try-out shows is wrong, are fixed without asking: they are written under `## Review fixes` in the plan and built, two rounds at most. Design, scope, and deletion findings wait for you at Stop 3.
 
 ### ⑤ Explain: `/explain-back <name>`
 

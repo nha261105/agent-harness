@@ -82,6 +82,7 @@ rules:
   proposal:
     - State the problem and the intent in plain terms a reviewer can approve or reject in two minutes.
     - Include an "Out of scope" section.
+    - Include a "Done when" section with the results the human can observe, taken from the brief. The Review step tries the change against it.
   specs:
     - Give every requirement at least one scenario in WHEN/THEN form that can be checked.
   design:
@@ -90,7 +91,7 @@ rules:
     - Include a data flow diagram as plain text in a fenced block, showing the input, each step and what the data becomes, where it is stored, output or side effect, with no file or function names. Mark each failure path with ✗ and what happens then. Start from the planned flow in the brief.
   tasks:
     - Make each task small enough to finish and check on its own.
-    - When a task adds a test, name its seam: the public interface the test goes through.
+    - "When a task adds a test, name its seam: the public interface the test goes through."
     - End each task with a verifiable done condition.
     - Write each task so an agent that never saw the conversation can carry it out from the change folder alone.
     - Before a task adds new code, check in order whether code in this repository, the standard library, native platform features, or dependencies already installed cover the need, and point the task there. A task adds new code only when none of these does.

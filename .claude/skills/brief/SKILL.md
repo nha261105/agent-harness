@@ -20,7 +20,7 @@ Turn the human's intent into a brief they understand well enough to decide on. F
 7. **After ok.**
    - In a git repository, cut the branch first, as the Git section of `AGENTS.md` says: `git switch main`, `git pull --ff-only` (when `origin` exists), then `git switch -c <feat|fix|chore>/<name>` (`fix` for a bug). Use the branch the environment assigns instead, when it assigns one.
    - Small: write `plans/<name>.md` with `## Brief` (what, why, out of scope, done when, assumptions, and the cause for a bug), `## Flow` (Before and After from Stop 1, as the human approved them), `## Tasks` (the tasks as `- [ ]` checkboxes), and an empty `## Review fixes`, then continue with Build as `AGENTS.md` describes.
-   - Large: run `/opsx:propose <name>` with the brief, the assumptions, the cause for a bug, and the planned flow as input, summarize the plan in 5–10 lines, show the flow diagram from `design.md`, and wait for the human to approve it (Stop 2).
+   - Large: run `/opsx:propose <name>` with the brief, the assumptions, the cause for a bug, and the planned flow as input, summarize the plan in 5–10 lines, show the flow diagram from `design.md`, end with the worker line from the `orca-delegate` skill, and wait for the human to approve it (Stop 2).
 
 ## Questions
 

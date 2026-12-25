@@ -162,12 +162,18 @@ The agent writes `openspec/changes/<name>/`:
 
 The rules for these files live in `openspec/config.yaml`.
 
-**■ Stop 2.** The agent shows a 5–10 line summary plus the flow, and you approve it. You can also name a different model, for example "build with opus high". After Stop 2 it is a good moment to `/clear`: the plan holds the state.
+**■ Stop 2.** The agent shows a 5–10 line summary plus the flow, and ends with the worker that will build it:
+
+```
+Worker: Sonnet 5.6, medium. Say "ok" to use it, or name another, for example "ok opus high".
+```
+
+The choice is saved in the first line of `tasks.md`, and the agent offers it again for the next Large change in the same session. After Stop 2 it is a good moment to `/clear`: the plan holds the state.
 
 ### ③ Build
 
 - **Small:** the agent builds it in your session.
-- **Large:** `orca-delegate` starts a worker (default `claude` / `claude-sonnet-5-5` / `medium`) that runs `/opsx:apply`. The agent answers the worker's questions and checks that the worker only touched the files the plan lists. When Orca is not available, the agent says so and, after your ok, uses a Claude Code subagent with the same spec.
+- **Large:** `orca-delegate` starts the worker you chose at Stop 2 (default Sonnet 5.6, `medium`), which runs `/opsx:apply`. The agent answers the worker's questions and checks that the worker only touched the files the plan lists. When Orca is not available, the agent says so and, after your ok, uses a Claude Code subagent with the same spec.
 
 Either way:
 - only the tasks in the plan are touched;
@@ -221,7 +227,7 @@ Then `/clear` before the next change.
 | `1A 2B`, or `ok` for every recommendation | When the brief asks questions | The agent goes on to Stop 1; `2?` explains question 2 again |
 | your guess, or `skip` | Before a bug's cause or a Large flow is shown | Stop 1 says what was right and what differs |
 | `ok` | At Stop 1 and Stop 2 | The agent continues to the next step |
-| `build with <model> <effort>` | At Stop 2 | Overrides the worker model for this change |
+| `ok <model> <effort>`, for example `ok opus high` | At Stop 2 | Approves the plan and builds it with that model |
 | your retelling, questions, finding numbers | At Stop 3 | Checks your understanding; picked findings are fixed |
 | `skip` | At the retell question | Skips the retell |
 | `/wait-what` | Any time an answer is unclear | The agent re-explains its last message more simply |
@@ -339,7 +345,7 @@ openspec/
 | What counts as Small or Large, the stops, review levels, git rules | `AGENTS.md` (loaded every turn, so keep it short) |
 | The brief, its questions, the Stop 1 layout, the planned flow | `.claude/skills/brief/SKILL.md` |
 | Rules for Large-change documents (proposal, specs, design, tasks) | `openspec/config.yaml`, and the template copy in `HARNESS-SETUP.md` |
-| Worker agent, model, effort | `.claude/skills/orca-delegate/SKILL.md` |
+| The default worker (agent, model, effort); for one change or session, name it at Stop 2 instead | `.claude/skills/orca-delegate/SKILL.md` |
 | The Stop 3 explanation | `.claude/skills/explain-back/SKILL.md` |
 | Guardrails | `.claude/settings.json`, `.claude/hooks/guard.sh` (edit them yourself: the agent is denied). After a hook change, add a case to `.claude/hooks/guard.test.sh` and run it |
 

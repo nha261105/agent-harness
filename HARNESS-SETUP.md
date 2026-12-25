@@ -127,7 +127,7 @@ Report in a few lines: what changed, which commands ran and their results, and w
 > 1. Khởi động lại Claude Code trong repo này.
 > 2. Gõ `/memory` và kiểm tra `AGENTS.md` có trong danh sách.
 > 3. Gõ `/skills` và kiểm tra `opsx:update` là user-only, `opsx:propose`, `opsx:apply`, `opsx:archive` thì không, và không còn skill `openspec-*` nào.
-> 4. Bật auto mode (`Shift+Tab`), rồi thử `/brief` với một việc nhỏ: bạn chỉ cần trả lời và nói "ok" ở Stop 1 và Stop 3 (việc nhỏ không có Stop 2).
+> 4. Bật auto mode (`Shift+Tab`), rồi nhờ agent làm một việc nhỏ bằng một câu bình thường, không cần gõ `/brief`: bạn chỉ cần trả lời và nói "ok" ở Stop 1 và Stop 3 (việc nhỏ không có Stop 2).
 > 5. Bảo vệ `main` trên nền tảng của repo (đây là lớp duy nhất chặn được mọi cách push):
 >    - GitLab: Settings → Repository → Protected branches: `main` với Allowed to push = No one, Allowed to merge = Maintainers. Settings → Merge requests: bật "Pipelines must succeed" và auto-merge.
 >    - GitHub: Settings → General: bật "Allow auto-merge". Settings → Rules (hoặc Branches): với `main`, bắt buộc pull request và các status check verify phải xanh.

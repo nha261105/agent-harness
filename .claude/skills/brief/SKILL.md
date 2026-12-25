@@ -1,14 +1,13 @@
 ---
 name: brief
-description: "Start a piece of work from the human's own words or an issue link: you ask what would change the plan, then propose Small or Large."
-disable-model-invocation: true
-argument-hint: "what (why and done-when optional), or an issue link"
+description: "Start any change to the code. Use when the human asks in plain words to add, change, or fix something, or gives an issue link, even without typing /brief. Not for questions, discussion, or a plainly small edit that is not high risk."
+argument-hint: "one plain sentence, or an issue link"
 ---
 
 Turn the human's intent into a brief they understand well enough to decide on. Follow these steps in order. Write to the human in their language, in plain words: say what happens to the user of the system first, and give the technical name after. Translate the labels of the layouts too.
 
 1. **Check the previous change.** In a git repository, run `git status --short`, and when `origin` exists, list the human's open pull requests (`gh pr list --author @me --state open`) or merge requests (`glab mr list --author=@me`). When you are still on a branch whose pull or merge request has merged, clean up as the Git section of `AGENTS.md` says. When there are uncommitted changes or an open one, name it and stop: `AGENTS.md` starts the next change only after the previous one has merged, except a fix for broken production. When the tool is missing or not logged in, say so and go on.
-2. **Get the intent.** Only "what" must come from the human: their own words, or an issue or ticket link they give, which you read. When there is no "what", ask for it and wait; never invent one. When why or done-when is missing, draft it from the code or the issue and mark it `(proposed)`. When the intent reports a bug, it is a fix and needs a cause (step 3).
+2. **Get the intent.** One plain sentence from the human is enough ("the order button sends two mails, fix it"), or an issue or ticket link they give, which you read. Find where and why in the code yourself, draft the why and the done-when, and mark them `(proposed)`; what you still cannot tell becomes a question in step 5. Never ask the human to rewrite the request or fill in a form. When there is no "what" at all, ask for it and wait; never invent one. When the intent reports a bug, it is a fix and needs a cause (step 3).
 3. **Read.** Read the code the intent touches, `openspec/specs/`, earlier plans about the same thing in `plans/`, and the open changes in `openspec/changes/` (not `archive/`), read-only. For a bug, find the root cause: reproduce it or trace it to the line that is wrong, and keep the evidence (`file:line`, input, wrong output). When you cannot find it, say what you checked and ask. When only the human can confirm it (live data, a setting, a screen you cannot see), do not send Stop 1 yet: name the likely cause in one sentence, give one check with what each result means, and wait. Prefer a check in the product's own screens to a command, and when a setting there already solves it, say so before you propose code. Never plan a fix for a guessed cause.
 4. **Size.** Pick the risk and then Small or Large by the rule in `AGENTS.md` ("Choosing the path"), and a kebab-case `<name>` not already used in `plans/` or `openspec/changes/`. Check the size again after the answers.
 5. **Ask,** in the layout under "Questions" below.

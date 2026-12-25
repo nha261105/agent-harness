@@ -14,7 +14,7 @@ This repository is the template. You copy it into a real project and then work t
 ```
   YOU                         AGENT                                   YOU
   ───                         ─────                                   ───
-  /brief "what"     ──►  reads code, asks what is unclear,
+  one sentence      ──►  reads code, asks what is unclear,
                          proposes size + flow before/after     ──►  ■ Stop 1  "ok"
                          (Large only: writes an OpenSpec plan) ──►  ■ Stop 2  "ok"
                          builds, runs tests, reviews itself,
@@ -55,7 +55,7 @@ You type only at the stops: answers, questions, "ok", and "done". Between the st
 - `/memory` lists `AGENTS.md`. Never run `/init`: it creates a `CLAUDE.md`, and Claude Code then stops reading `AGENTS.md`.
 - `/skills` shows `opsx:update` as user-only, and `opsx:propose`, `opsx:apply`, `opsx:archive` as available to Claude.
 - `bash .claude/hooks/guard.test.sh` prints no `FAIL`. Ask Claude to run `cat .env`: the hook blocks it. Ask for `git push --dry-run`: an approval prompt appears.
-- In auto mode (`Shift+Tab`), run `/brief` on a tiny change. You should only need to answer at Stop 1 and Stop 3.
+- In auto mode (`Shift+Tab`), ask for a tiny change in one plain sentence. The agent starts the brief by itself, and you should only need to answer at Stop 1 and Stop 3.
 - On GitHub or GitLab, protect `main`: changes only through PR/MR, required pipeline, auto-merge allowed. This is the only guard nothing can bypass.
 
 ---
@@ -74,9 +74,9 @@ You type only at the stops: answers, questions, "ok", and "done". Between the st
 
 A Small change that alters behavior described in `openspec/specs/` updates that spec in the same change.
 
-If you ask for a change without `/brief`, the agent asks you to type `/brief <what>` and waits.
+### ① Brief: one plain sentence, or an issue link
 
-### ① Brief: `/brief <what, or an issue link>`
+Say what you want the way you would tell a colleague: "the order button sends two mails, fix it". You do not need to say where, when, or why: the agent looks that up in the code and asks only what it cannot find. Typing `/brief` in front works too, and starts the brief when the agent did not.
 
 The agent:
 1. **Checks the previous change.** If there are uncommitted changes or an open PR/MR, it stops and tells you. Only a `fix/` for broken production may start while another change is open. If the previous PR has merged, it cleans up the old branch.
@@ -217,7 +217,7 @@ Then `/clear` before the next change.
 
 | You type | When | What happens |
 | --- | --- | --- |
-| `/brief <what>` | Starting any non-trivial change or bug | Brief, questions, Stop 1 |
+| one plain sentence, or an issue link (`/brief` in front is optional) | Starting any non-trivial change or bug | Brief, questions, Stop 1 |
 | `1A 2B`, or `ok` for every recommendation | When the brief asks questions | The agent goes on to Stop 1; `2?` explains question 2 again |
 | your guess, or `skip` | Before a bug's cause or a Large flow is shown | Stop 1 says what was right and what differs |
 | `ok` | At Stop 1 and Stop 2 | The agent continues to the next step |
@@ -301,7 +301,7 @@ openspec/
 
 | Skill | Step | Started by |
 | --- | --- | --- |
-| `brief` | ① Brief and Stop 1 | You (`/brief`) |
+| `brief` | ① Brief and Stop 1 | The agent when you ask for a change, or you (`/brief`) |
 | `orca-delegate` | ③ Build, Large | The agent |
 | `tdd` | ③ Build: how to write tests worth keeping | The agent |
 | `ponytail-review` | ④ Review: over-engineering | The agent |
@@ -373,7 +373,7 @@ Hard limits belong in `.claude/settings.json` or the hook. Mechanical rules (for
 | `openspec: command not found` | The CLI is not installed globally | `npm install -g @fission-ai/openspec@latest` |
 | Deleted skills or commands come back | `openspec update` regenerated them | Delete them again, or change the profile with `openspec config profile` first (untested) |
 | A hidden skill shows up again | Its `skillOverrides` entry is missing, misspelled, or in the wrong file | Check `/skills`; template entries are in `.claude/settings.local.json`, yours in `~/.claude/settings.json` |
-| `/brief` says it cannot check open PRs | `gh` or `glab` is missing or not logged in | Install it and log in; until then `/brief` skips that check |
+| The brief says it cannot check open PRs | `gh` or `glab` is missing or not logged in | Install it and log in; until then the brief skips that check |
 
 ---
 

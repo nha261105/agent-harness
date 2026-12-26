@@ -24,7 +24,7 @@ The human types only at the stops below (Small has Stop 1 and Stop 3, Large all 
 
 ## Guardrails
 
-`.env` files and credentials are off limits, and every `git push` goes through the human's approval prompt. When a guardrail blocks a command, report it and do not work around it.
+`.env` files and credentials are off limits, and every `git push` goes through the human's approval prompt. So does every delete that cannot be undone: a folder, uncommitted work, a stash, a docker volume, or data in any database, test databases included. Write temporary folders out in full (`rm -rf /tmp/<name>`): the guard asks when it cannot see the target, as in `rm -rf $DIR`. When a guardrail blocks a command or the human declines it, report it and do not work around it.
 
 ## Git
 

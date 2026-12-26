@@ -56,7 +56,7 @@ You type only at the stops: answers, questions, "ok", and "done". Between the st
 
 - `/memory` lists `AGENTS.md`. Never run `/init`: it creates a `CLAUDE.md`, and Claude Code then stops reading `AGENTS.md`.
 - `/skills` shows `opsx:update` as user-only, and `opsx:propose`, `opsx:apply`, `opsx:archive` as available to Claude.
-- `bash .claude/hooks/guard.test.sh` prints no `FAIL`. Ask Claude to run `cat .env`: the hook blocks it. Ask for `git push --dry-run`: an approval prompt appears.
+- `bash .claude/hooks/guard.test.sh` prints no `FAIL`. Ask Claude to run `cat .env`: the hook blocks it. Ask for `git push --dry-run`, then for `rm -rf` of a folder you made for the test: an approval prompt appears each time.
 - In auto mode (`Shift+Tab`), ask for a tiny change in one plain sentence. The agent starts the brief by itself, and you should only need to answer at Stop 1 and Stop 3.
 - On GitHub or GitLab, protect `main`: changes only through PR/MR, required pipeline, auto-merge allowed. This is the only guard nothing can bypass.
 
@@ -382,10 +382,22 @@ Without a pipeline, the agent opens the PR/MR without auto-merge and waits for y
 | --- | --- | --- |
 | **Deny rules** in `.claude/settings.json` | Claude's file tools reading or editing `.env` files (`.env.example` and `.env.sample` stay open), reading keys and credentials, and editing `CLAUDE.md`, `CLAUDE.local.md`, `.claude/settings.json` and `.claude/hooks/` | A script that opens the files itself |
 | **Ask rule** in `.claude/settings.json` | Every `git push` waits for your approval | A push written in another form (the hook catches the common ones) |
-| **Hook** `.claude/hooks/guard.sh` (bash + jq, runs before every shell command) | Commands that name a `.env` path (any variant except `.env.example`, `.env.sample`, `.env.template`), and `git <options> push` (for example `git -C dir push`), which would slip past the ask rule. If the hook fails, it blocks | A script or alias that hides the path or the push |
+| **Hook** `.claude/hooks/guard.sh` (bash + jq, runs before every shell command) | Commands that name a `.env` path (any variant except `.env.example`, `.env.sample`, `.env.template`), and `git <options> push` (for example `git -C dir push`), which would slip past the ask rule. Deletes that cannot be undone wait for your approval (list below). If the hook fails, it blocks | A script or alias that hides the path, the push, or the delete |
 | **Protected `main`** on GitHub/GitLab with a required pipeline | Any direct push to `main`, and any merge whose checks fail | Only a repository admin |
 
 Only the last layer is a hard limit. Without an OS sandbox a script can still read `.env`, so keep real secrets out of the working tree.
+
+**Deletes that ask you first**, in auto mode and with bypass permissions too:
+
+| Command | What would be lost |
+| --- | --- |
+| `rm -r` of a folder | The folder, for good |
+| `git reset --hard`, `git clean -f`, `git checkout -- <file>`, `git restore <file>` | Changes that are not committed |
+| `git stash drop`, `git stash clear` | Code put aside |
+| `docker volume rm` or `prune`, `docker compose down -v` | Data in docker volumes |
+| `DROP`, `TRUNCATE`, `DELETE FROM`, and database reset commands (`dropdb`, `alembic downgrade`, `prisma migrate reset`, ...) | Data in a database, test databases included |
+
+These do not ask: `rm -r` inside `/tmp` or of output that a build or test makes again (`dist`, `node_modules`, `test-results`, ...), and `git branch -D`, which the harness runs after a merge. The guard reads only the command itself: it does not see a delete inside a script, or `git checkout <file>` without `--`. A worker that hits a prompt waits until you answer.
 
 Use auto mode day to day. Use bypass permissions only for a long build you leave unattended.
 

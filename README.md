@@ -19,7 +19,7 @@ This repository is the template. You copy it into a real project and then work t
                          (Large only: writes an OpenSpec plan) ──►  ■ Stop 2  "ok"
                          builds, runs tests, reviews itself,
                          tries the change for real,
-                         explains what it built                ──►  ■ Stop 3  retell + "done"
+                         explains what it built                ──►  ■ Stop 3  answers + "done"
                          archives, pushes, opens PR with auto-merge,
                          watches the pipeline, cleans up
 ```
@@ -193,20 +193,70 @@ Confirmed bugs, and anything the try-out shows is wrong, are fixed without askin
 
 ### ⑤ Explain: `/explain-back <name>`
 
-One screen, in your language, in this order:
+One message, in your language, laid out with the same space as the brief:
 
-| Part | What you get |
-| --- | --- |
-| Summary | **Before → now**, and what a user notices |
-| Flow | What the built code does, written like AFTER in the planned flow, with the same step numbers |
-| Example run | One concrete input traced step by step to what the user sees |
-| Planned vs actual | One row per step: `file:line` and a mark: `✓` as planned, `⚠` differs, `+` added, `−` missing |
-| Decisions | Up to five, each with its reason |
-| Pending findings | Review findings and every flow difference, each with a recommendation (fix or skip) |
+````
+## ✅ duplicate-order-mail · built
+
+Before it sends a mail, the system checks whether this order already got one. Each order now sends one mail.
+
+### 🔀 Flow
+
+```
+BEFORE
+
+ 1. The customer places an order
+
+ 2. The system saves the order
+
+ 3. The system sends the confirmation mail
+      If sending takes too long: it assumes the mail was not sent, and sends it again
+
+ RESULT: the customer gets two mails
+
+
+NOW
+
+ 1. The customer places an order
+
+ 2. The system saves the order
+
+ 3. [NEW] The system checks: was a mail already sent for this order?
+      Yes: it stops here
+      No:  it goes on to step 4
+
+ 4. [CHANGED] The system sends the mail, then records "sent"
+      If sending fails: nothing is recorded, and it tries again later, at most 5 times
+      ⚠ Differs from the plan: the plan does not say how many times to retry
+
+ RESULT: the customer gets one mail
+```
+
+### 🧪 Tried
+
+- Placed an order while the mail service was slow: only 1 mail ✓
+- Automated tests: 42 passed ✓
+- **Not tried:** the real mail service
+
+### 💡 1. Quiz: the mail is sent, then the machine crashes before it records "sent". What happens?
+
+- **A.** The customer still gets one mail
+- **B.** The customer may get two mails
+
+### ❓ 2. How many times should it retry when sending fails?
+
+- **A. 5 times** (recommended, as built): when the failure lasts long, the customer gets no mail
+- **B. Forever** (changes the code): more certain, but mails pile up while the mail service is down
+
+Answer `1B 2A`, or `done` to skip question 1, take the recommendations, and push. Type `2?` when question 2 is unclear, or `details` to see which file holds each step.
+````
+
+**The flow** shows what the built code does, with the step numbers you approved at Stop 1. Each `⚠` marks a difference from the plan, right under its step, and comes back as a question.
 
 **■ Stop 3.**
-- **Retell:** you tell the flow back in 2–3 sentences, including what happens when the riskiest step fails. The agent confirms what is right and corrects what is not, with the `file:line` to read. Say "skip" to skip.
-- **Decide:** you ask questions and pick which findings to fix. Picked ones go back to Build.
+- **Quiz:** one situation about the riskiest part, to check that the flow is clear to you. The agent then says what really happens, with the `file:line` to read. It is optional: `done` skips it.
+- **Decide:** each review finding kept for you, and each difference from the plan, is a question with a recommendation. An option marked "changes the code" goes back to Build, and you see the result at Stop 3 again before anything is pushed, even when you said `done`.
+- **Details:** type `details` for the table of steps with their `file:line` and a mark (`✓` as planned, `⚠` differs, `+` added, `−` missing), the key decisions, and the technical names.
 - **Re-explain:** if something does not land, say so or type `/wait-what`, and the agent re-explains it more simply.
 
 ### ⑥ Done
@@ -230,10 +280,10 @@ Then `/clear` before the next change.
 | your guess, or `skip` | Before a bug's cause or a Large flow is shown | Stop 1 says what was right and what differs |
 | `ok` | At Stop 1 and Stop 2 | The agent continues to the next step |
 | `ok <model> <effort>`, for example `ok opus high` | At Stop 2 | Approves the plan and builds it with that model |
-| your retelling, questions, finding numbers | At Stop 3 | Checks your understanding; picked findings are fixed |
-| `skip` | At the retell question | Skips the retell |
+| `1B 2A`, or any question | At Stop 3 | Answers the quiz and your questions; an option that changes the code is built, then shown to you again |
+| `details` | At Stop 3 | Shows the file and line of each step, and the key decisions |
 | `/wait-what` | Any time an answer is unclear | The agent re-explains its last message more simply |
-| `done` | After Stop 3 | Archive, push, PR with auto-merge, cleanup |
+| `done` | At Stop 3 | Skips the quiz and takes the recommendations; then archive, push, PR with auto-merge, cleanup |
 | `/clear` | After done, or after Stop 2 on Large | Fresh context; the plan files hold the state |
 | `/handoff` | The session is long but the change is not done | Writes a handoff note; paste its last line into a new session |
 

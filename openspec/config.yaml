@@ -17,6 +17,8 @@ rules:
     - Record the decisions that were hard to reverse or had real alternatives, with the reason for each choice.
     - For each new dependency, record why the standard library, native platform features, and dependencies already installed do not cover the need.
     - Include a data flow diagram as plain text in a fenced block, showing the input, each step and what the data becomes, where it is stored, output or side effect, with no file or function names. Mark each failure path with ✗ and what happens then. Start from the planned flow in the brief.
+    - Include a "Flow" section with the BEFORE and AFTER flow from the brief, in the same plain words and with the same step numbers, updated where this plan differs. Stop 3 compares the built code with it.
+    - Include a "Rollback" section. When the change touches stored data, say how to stop the damage, what can be restored and how, and what cannot be undone; a task creates any backup or switch this needs. Otherwise say what reverting the merge brings back.
   tasks:
     - Make each task small enough to finish and check on its own.
     - "When a task adds a test, name its seam: the public interface the test goes through."

@@ -1,13 +1,11 @@
 ---
 name: orca-delegate
-description: Delegate the Build of an approved Large OpenSpec change to a worker agent through Orca, then send review fixes back to the same worker. Use at Stop 2 for the line that offers the worker, and after the human approves the plan.
+description: Delegate the Build of an approved Large OpenSpec change to a worker agent through Orca, then send review fixes back to the same worker. Use at Stop 2 to know which worker to offer, and after the human approves the plan.
 ---
 
-**Which worker.** The default is agent `claude`, model `claude-sonnet-5-6`, effort `medium`. The human picks at Stop 2, without editing this file: end Stop 2 with this line, in their language, showing the worker you are about to use:
+**Which worker.** The default is agent `claude`, model `claude-sonnet-5-6`, effort `medium`. The human picks at Stop 2, without editing this file: the `present-plan` skill shows the worker you are about to use, and they type `ok` to use it or name another, for example `ok opus high`.
 
-`Worker: Sonnet 5.6, medium. Say "ok" to use it, or name another, for example "ok opus high".`
-
-- When they name another, use it for this change, and offer it instead of the default in later Stop 2 lines of the same session. Turn a short name into the full id of the newest model of that family (`opus` is `claude-opus-5-6`); keep `medium` when they give no effort. `--agent` takes an Orca agent id such as `claude`, `codex`, or `antigravity`.
+- When they name another, use it for this change, and offer it instead of the default at later Stop 2s of the same session. Turn a short name into the full id of the newest model of that family (`opus` is `claude-opus-5-6`); keep `medium` when they give no effort. `--agent` takes an Orca agent id such as `claude`, `codex`, or `antigravity`.
 - After the ok, write the choice as the first line of the change's `tasks.md`, `Worker: <agent> <model> <effort>`, so it survives `/clear`. Read it there when you start the worker; without that line, use the default.
 
 Start the worker with `orca orchestration worker-start --worktree current --agent <agent> --model <model> --effort <effort> --spec "<spec>" --json`. Keep the terminal handle from the result.

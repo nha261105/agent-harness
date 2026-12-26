@@ -16,7 +16,7 @@ This repository is the template. You copy it into a real project and then work t
   ───                         ─────                                   ───
   one sentence      ──►  reads code, asks what is unclear,
                          proposes size + flow before/after     ──►  ■ Stop 1  "ok"
-                         (Large only: writes an OpenSpec plan) ──►  ■ Stop 2  "ok"
+                         (Large only: writes an OpenSpec plan) ──►  ■ Stop 2  answers + "ok"
                          builds, runs tests, reviews itself,
                          tries the change for real,
                          explains what it built                ──►  ■ Stop 3  answers + "done"
@@ -158,18 +158,64 @@ Say ok and I will build it.
 The agent writes `openspec/changes/<name>/`:
 - `proposal.md`: the problem, the intent, what is out of scope, and "Done when";
 - `specs/`: requirements, each with WHEN/THEN scenarios;
-- `design.md`: hard-to-reverse decisions and the data-flow diagram;
+- `design.md`: hard-to-reverse decisions, the data-flow diagram, the flow before and after, and the rollback;
 - `tasks.md`: small tasks, each with a check.
 
 The rules for these files live in `openspec/config.yaml`.
 
-**■ Stop 2.** The agent shows a 5–10 line summary plus the flow, and ends with the worker that will build it:
+**■ Stop 2.** `present-plan` shows the plan in the same form as the brief:
+
+````
+## 📋 delete-account · Plan · Large, high risk (deletes data)
+
+Customers can delete their own account. It is locked for 30 days before it is really deleted, so they can still change their mind.
+
+### 🔀 Planned flow
 
 ```
-Worker: Sonnet 5.6, medium. Say "ok" to use it, or name another, for example "ok opus high".
+ 1. The customer clicks "Delete account" and types the password again
+
+ 2. The system checks: does the customer have an order on its way?
+      Yes: it says the account cannot be deleted yet, and stops here
+      No:  it goes on to step 3
+
+ 3. The system locks the account and sends a mail
+      ⚠ New since the brief: the mail has a link to get the account back
+
+ 4. After 30 days, the system deletes the name, phone number, and address
+      If deleting fails halfway: the account stays locked, and it goes on the next day
+
+ RESULT: the system no longer holds the customer's personal data
 ```
 
-The choice is saved in the first line of `tasks.md`, and the agent offers it again for the next Large change in the same session. After Stop 2 it is a good moment to `/clear`: the plan holds the state.
+### ❓ 1. What happens to the customer's old orders?
+
+- **A. Keep the orders, delete the name** (recommended): revenue stays right, but nobody can tell whose order it was
+- **B. Delete the orders too**: nothing is left, but old revenue reports become wrong
+
+⚠️ Hard to change later: what is deleted cannot be brought back
+
+### ↩️ If it goes wrong
+
+- Turn off the delete button: no more accounts are deleted
+- Accounts locked for less than 30 days: can be unlocked
+- **Cannot be undone:** accounts older than 30 days are gone
+
+### 🔨 What will be built
+
+6 tasks, touching: the account page, login, mail
+
+**Worker:** Sonnet 5.6, medium
+
+Type `ok` to take the recommendation and start building, `1B` to choose otherwise, or `ok opus high` to change the model. Type `1?` when question 1 is unclear, or `details` to see the tasks.
+````
+
+- **The flow** keeps the step numbers you approved at Stop 1. Each `⚠` marks what the plan added or changed since then.
+- **The questions** are only the choices that are hard to undo or had a real alternative, three at most. Type `details` for the other decisions and the tasks.
+- **If it goes wrong** is always there when the change touches stored data, and says what cannot be undone.
+- **The worker** builds the change. The choice is saved in the first line of `tasks.md`, and the agent offers it again for the next Large change in the same session.
+
+Your answers are written into the plan before the build starts. After Stop 2 it is a good moment to `/clear`: the plan holds the state.
 
 ### ③ Build
 
@@ -280,8 +326,9 @@ Then `/clear` before the next change.
 | your guess, or `skip` | Before a bug's cause or a Large flow is shown | Stop 1 says what was right and what differs |
 | `ok` | At Stop 1 and Stop 2 | The agent continues to the next step |
 | `ok <model> <effort>`, for example `ok opus high` | At Stop 2 | Approves the plan and builds it with that model |
+| `1B`, or any question | At Stop 2 | Picks that option, writes it into the plan, and starts the build; a question is answered first |
 | `1B 2A`, or any question | At Stop 3 | Answers the quiz and your questions; an option that changes the code is built, then shown to you again |
-| `details` | At Stop 3 | Shows the file and line of each step, and the key decisions |
+| `details` | At Stop 2 and Stop 3 | Shows the tasks (Stop 2) or the file and line of each step (Stop 3), and the other decisions |
 | `/wait-what` | Any time an answer is unclear | The agent re-explains its last message more simply |
 | `done` | At Stop 3 | Skips the quiz and takes the recommendations; then archive, push, PR with auto-merge, cleanup |
 | `/clear` | After done, or after Stop 2 on Large | Fresh context; the plan files hold the state |
@@ -360,6 +407,7 @@ openspec/
 | Skill | Step | Started by |
 | --- | --- | --- |
 | `brief` | ① Brief and Stop 1 | The agent when you ask for a change, or you (`/brief`) |
+| `present-plan` | ② Plan and Stop 2, Large | The agent |
 | `orca-delegate` | ③ Build, Large | The agent |
 | `tdd` | ③ Build: how to write tests worth keeping | The agent |
 | `ponytail-review` | ④ Review: over-engineering | The agent |
@@ -398,6 +446,7 @@ openspec/
 | The brief, its questions, the Stop 1 layout, the planned flow | `.claude/skills/brief/SKILL.md` |
 | Rules for Large-change documents (proposal, specs, design, tasks) | `openspec/config.yaml`, and the template copy in `HARNESS-SETUP.md` |
 | The default worker (agent, model, effort); for one change or session, name it at Stop 2 instead | `.claude/skills/orca-delegate/SKILL.md` |
+| The Stop 2 message | `.claude/skills/present-plan/SKILL.md` |
 | The Stop 3 explanation | `.claude/skills/explain-back/SKILL.md` |
 | Guardrails | `.claude/settings.json`, `.claude/hooks/guard.sh` (edit them yourself: the agent is denied). After a hook change, add a case to `.claude/hooks/guard.test.sh` and run it |
 

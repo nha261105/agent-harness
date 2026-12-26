@@ -27,7 +27,7 @@ Run `openspec init --tools claude,antigravity`. Check: `openspec list --json` re
 
 ## 2. Remove what `init` generated beyond the harness
 
-Delete `.claude/skills/openspec-*`, `.claude/commands/opsx/explore.md`, `.claude/commands/opsx/sync.md`, and `.claude/skills/grilling/` (left by an older harness). Leave the `.agents/` files `init` created; Antigravity reads them. Check: `.claude/skills/` holds no `openspec-*` entry and at least `brief`, `explain-back`, `handoff`, `orca-delegate`, `ponytail-review`, `tdd`, and `wait-what`, `.claude/hooks/guard.sh` exists, and `.claude/commands/opsx/` holds `apply.md`, `archive.md`, `propose.md`, and `update.md`.
+Delete `.claude/skills/openspec-*`, `.claude/commands/opsx/explore.md`, `.claude/commands/opsx/sync.md`, and `.claude/skills/grilling/` (left by an older harness). Leave the `.agents/` files `init` created; Antigravity reads them. Check: `.claude/skills/` holds no `openspec-*` entry and at least `brief`, `explain-back`, `handoff`, `orca-delegate`, `ponytail-review`, `present-plan`, `tdd`, and `wait-what`, `.claude/hooks/guard.sh` exists, and `.claude/commands/opsx/` holds `apply.md`, `archive.md`, `propose.md`, and `update.md`.
 
 Do not run `openspec update` afterwards; it regenerates what you just removed.
 
@@ -89,6 +89,8 @@ rules:
     - Record the decisions that were hard to reverse or had real alternatives, with the reason for each choice.
     - For each new dependency, record why the standard library, native platform features, and dependencies already installed do not cover the need.
     - Include a data flow diagram as plain text in a fenced block, showing the input, each step and what the data becomes, where it is stored, output or side effect, with no file or function names. Mark each failure path with ✗ and what happens then. Start from the planned flow in the brief.
+    - Include a "Flow" section with the BEFORE and AFTER flow from the brief, in the same plain words and with the same step numbers, updated where this plan differs. Stop 3 compares the built code with it.
+    - Include a "Rollback" section. When the change touches stored data, say how to stop the damage, what can be restored and how, and what cannot be undone; a task creates any backup or switch this needs. Otherwise say what reverting the merge brings back.
   tasks:
     - Make each task small enough to finish and check on its own.
     - "When a task adds a test, name its seam: the public interface the test goes through."
@@ -128,7 +130,7 @@ Report in a few lines: what changed, which commands ran and their results, and w
 > 1. Khởi động lại Claude Code trong repo này.
 > 2. Gõ `/memory` và kiểm tra `AGENTS.md` có trong danh sách.
 > 3. Gõ `/skills` và kiểm tra `opsx:update` là user-only, `opsx:propose`, `opsx:apply`, `opsx:archive` thì không, và không còn skill `openspec-*` nào.
-> 4. Bật auto mode (`Shift+Tab`), rồi nhờ agent làm một việc nhỏ bằng một câu bình thường, không cần gõ `/brief`: bạn chỉ cần trả lời và nói "ok" ở Stop 1 và Stop 3 (việc nhỏ không có Stop 2).
+> 4. Bật auto mode (`Shift+Tab`), rồi nhờ agent làm một việc nhỏ bằng một câu bình thường, không cần gõ `/brief`: bạn chỉ cần trả lời, gõ `ok` ở Stop 1 và `done` ở Stop 3 (việc nhỏ không có Stop 2).
 > 5. Bảo vệ `main` trên nền tảng của repo (đây là lớp duy nhất chặn được mọi cách push):
 >    - GitLab: Settings → Repository → Protected branches: `main` với Allowed to push = No one, Allowed to merge = Maintainers. Settings → Merge requests: bật "Pipelines must succeed" và auto-merge.
 >    - GitHub: Settings → General: bật "Allow auto-merge". Settings → Rules (hoặc Branches): với `main`, bắt buộc pull request và các status check verify phải xanh.

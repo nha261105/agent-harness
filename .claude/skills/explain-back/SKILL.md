@@ -7,7 +7,7 @@ argument-hint: "<change-name> or plans/<name>.md"
 Help the human understand what was built, then let them decide what is left. Follow these steps in order. Write to the human in their language, in plain words: say what happens to the user of the system first. Translate the labels of the layout too.
 
 1. **Resolve the plan.** The argument names `openspec/changes/<name>/` or `plans/<name>.md`. When it is missing or ambiguous, list the candidates and ask.
-2. **Read the change.** Read the plan, its planned flow (`## Flow` in `plans/<name>.md`, or the flow diagram in `design.md`), and the diff of the change: `git diff` against the branch base plus the new files the tasks name. Without git, read the files the tasks name. Gather the review findings kept for the human and the notes from trying the change.
+2. **Read the change.** Read the plan, its planned flow (`## Flow` in `plans/<name>.md` or `design.md`), and the diff of the change: `git diff` against the branch base plus the new files the tasks name. Without git, read the files the tasks name. Gather the review findings kept for the human and the notes from trying the change.
 3. **Stop 3.** Send one message in the layout under "Stop 3" below, at most 45 lines without counting empty ones. Then wait.
 4. **Answer.**
    - The quiz: say what really happens in at most two sentences, with the `file:line` to read. Do not grade the human.

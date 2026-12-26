@@ -158,7 +158,7 @@ Say ok and I will build it.
 The agent writes `openspec/changes/<name>/`:
 - `proposal.md`: the problem, the intent, what is out of scope, and "Done when";
 - `specs/`: requirements, each with WHEN/THEN scenarios;
-- `design.md`: hard-to-reverse decisions, the data-flow diagram, the flow before and after, and the rollback;
+- `design.md`: hard-to-reverse decisions, the flow before and after, and the rollback;
 - `tasks.md`: small tasks, each with a check.
 
 The rules for these files live in `openspec/config.yaml`.

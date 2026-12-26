@@ -71,45 +71,23 @@ When the repository uses git and `.gitignore` lacks `.claude/settings.local.json
 ```yaml
 schema: spec-driven
 
-# Project context: constraints an agent cannot infer by reading the repo.
+# What an agent cannot infer from the repo.
 context: |
-  Language: English. Write every artifact in English, keeping OpenSpec keywords (SHALL, WHEN, THEN, ADDED Requirements) unchanged.
-  The human reviews every plan before any code or file edit happens, and the implementer may be a different agent (Claude Code or Antigravity) that sees only the change folder.
+  Write every artifact in English, keeping OpenSpec keywords (SHALL, WHEN, THEN, ADDED Requirements) unchanged.
+  The human approves the plan before any code is written. The implementer may be another agent that sees only the change folder.
   <project constraints from the human>
 
-# Per-artifact rules: appear only in the matching artifact.
+# Added to OpenSpec's own instructions for each file. Do not repeat what those or AGENTS.md already say.
 rules:
   proposal:
-    - State the problem and the intent in plain terms a reviewer can approve or reject in two minutes.
-    - Include an "Out of scope" section.
-    - Include a "Done when" section with the results the human can observe, taken from the brief. The Review step tries the change against it.
-  specs:
-    - Give every requirement at least one scenario in WHEN/THEN form that can be checked.
+    - Include "Out of scope", and "Done when" with the results the human can observe, from the brief.
   design:
-    - Record the decisions that were hard to reverse or had real alternatives, with the reason for each choice.
-    - For each new dependency, record why the standard library, native platform features, and dependencies already installed do not cover the need.
-    - Include a data flow diagram as plain text in a fenced block, showing the input, each step and what the data becomes, where it is stored, output or side effect, with no file or function names. Mark each failure path with ✗ and what happens then. Start from the planned flow in the brief.
-    - Include a "Flow" section with the BEFORE and AFTER flow from the brief, in the same plain words and with the same step numbers, updated where this plan differs. Stop 3 compares the built code with it.
-    - Include a "Rollback" section. When the change touches stored data, say how to stop the damage, what can be restored and how, and what cannot be undone; a task creates any backup or switch this needs. Otherwise say what reverting the merge brings back.
+    - Include "Flow", the BEFORE and AFTER from the brief with the same words and step numbers, updated where this plan differs. Below it, say what data each step stores and where.
+    - Include "Rollback". For stored data, say how to stop the damage, what can be restored and how, and what cannot be undone; a task creates any backup or switch this needs. Otherwise, say what reverting the merge brings back.
   tasks:
-    - Make each task small enough to finish and check on its own.
-    - "When a task adds a test, name its seam: the public interface the test goes through."
-    - End each task with a verifiable done condition.
-    - Write each task so an agent that never saw the conversation can carry it out from the change folder alone.
-    - Before a task adds new code, check in order whether code in this repository, the standard library, native platform features, or dependencies already installed cover the need, and point the task there. A task adds new code only when none of these does.
-    - Keep the change small enough to build in one session; plan larger work as several changes, starting with the smallest useful one.
-
-# Per-operation guidance: advisory, not enforced.
-operations:
-  apply:
-    guidance:
-      - Work only on tasks listed in tasks.md.
-      - Tick a task only after verifying its done condition.
-      - When the plan and the code disagree, stop and report the gap to the human.
-      - Before writing a new function, helper, or dependency, search this repository for one that already does the job, and reuse it.
-  archive:
-    guidance:
-      - Summarize what shipped and any deviations before archiving.
+    - Reuse before adding. Point each task to what already covers the need (this repository, the standard library, the platform, installed dependencies). For a new dependency, say why none of these does.
+    - When a task adds a test, name the public interface it goes through (its seam).
+    - Keep the change small enough to build in one session; split larger work into several changes, the smallest useful one first.
 ```
 
 Check: `openspec context --json` returns a `root` and prints no warning (a warning means a config rule was dropped; fix the config and rerun), and `AGENTS.md` no longer mentions `HARNESS-SETUP.md`.

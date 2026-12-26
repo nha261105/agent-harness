@@ -32,7 +32,11 @@ The human types only at the stops below (Small has Stop 1 and Stop 3, Large all 
 
 When the merge deploys, wait for the deploy on `main` to finish and check production before you report the change done: request the address, or open the page in Orca's or the app's own browser, and look for what the change should show. Take the address from a `Production:` line in this file, else from the deploy config, else ask the human. Only look: never submit, save, or delete anything on production. When the page needs a login, do not log in: give the human one or two steps to check it, or use Claude in Chrome when they allow it for this one check. When something is broken, tell the human at once and propose the rollback below. Report what you checked, what you saw, and what is left for the human to check.
 
-Start the next change only after the previous one has merged; only a `fix/` for broken production may start while another is open. Roll back a bad deploy with `git revert` of its merge commit on a `fix/` branch, through a merge request or pull request like any change. Never push to `main` or merge into it locally.
+The next change may start once the previous one is pushed with its merge request or pull request open; it does not wait for the merge. Cut it from `main` like any other, never from the waiting branch. When it needs a file that a waiting change also touches, ask the human first: wait for the merge, or go on and settle the conflict later. A change that is still being built is finished or set aside first, except for a `fix/` for broken production. When a waiting change needs a fix, commit what you have, fix it on its own branch, and come back. When it merges while you are on another branch, delete only its local branch. Before you push, merge `origin/main` into your branch if it has moved, and check the change again.
+
+Files with uncommitted changes that are not part of the change do not stop the work. Name them in one line and leave them as they are: do not commit, stash, or restore them, and keep them out of Review and Explain. Always stage files by name, never with `git add -A`, `git add .`, or `git commit -a`. When the change must edit one of them, or git refuses to switch or pull because of them, ask the human.
+
+Roll back a bad deploy with `git revert` of its merge commit on a `fix/` branch, through a merge request or pull request like any change. Never push to `main` or merge into it locally.
 
 ## Gotchas
 

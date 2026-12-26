@@ -81,7 +81,7 @@ A Small change that alters behavior described in `openspec/specs/` updates that 
 Say what you want the way you would tell a colleague: "the order button sends two mails, fix it". You do not need to say where, when, or why: the agent looks that up in the code and asks only what it cannot find. Typing `/brief` in front works too, and starts the brief when the agent did not.
 
 The agent:
-1. **Checks the previous change.** If there are uncommitted changes or an open PR/MR, it stops and tells you. Only a `fix/` for broken production may start while another change is open. If the previous PR has merged, it cleans up the old branch.
+1. **Checks what is still open.** A PR/MR that waits for its merge, or an unrelated file with uncommitted changes, does not stop it: it names them in one line and goes on. It asks you only when the new change needs one of the same files, or when the current branch holds a change that is not pushed yet. If the previous PR has merged, it cleans up the old branch.
 2. **Reads** the code, `openspec/specs/`, and open changes, read-only. For a **bug**, it finds the root cause with evidence (`file:line`, input, wrong output). It never plans a fix for a guessed cause.
 3. **Asks** only what changes the plan and what the code does not answer. Small: at most three questions. Large: rounds of up to three, until nothing open would change the plan. For a bug or a Large change it first asks for your own guess, so you think before you see the answer ("skip" is fine). Every question looks like this:
 
@@ -351,13 +351,14 @@ Then `/clear` before the next change.
 ```
 main ──●──────────●──────────●────  production: every merge deploys
        ↑ PR/MR    ↑ PR/MR    ↑ PR/MR   auto-merge once the verify jobs pass, then the deploy job runs
-     feat/a     fix/b      feat/c      one change at a time, each cut from main after the previous merge
-                                       (only a fix/ for broken production may start while another is open)
+     feat/a     fix/b      feat/c      each cut from main; the next may start
+                                       while the previous one waits for its merge
 ```
 
 - `main` is the only long-lived branch, and it is production. Nobody pushes to it or merges into it locally.
 - Each change gets one branch: `feat/<name>`, `fix/<name>`, or `chore/<name>`.
-- One commit per verified task.
+- One commit per verified task, with files staged by name, so your own unfinished files never end up in a commit.
+- **Two changes open at once:** the agent asks first when both need the same file, and brings the newest `main` into the branch before it pushes. Every push still asks you.
 - **Rollback:** revert the bad merge on a `fix/` branch and ship it like any change. Use `git revert -m 1 <merge commit>`, or drop `-m 1` for a squash merge.
 
 The commands the agent runs for one change:

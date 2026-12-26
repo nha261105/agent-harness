@@ -14,13 +14,15 @@ This repository is the template. You copy it into a real project and then work t
 ```
   YOU                         AGENT                                   YOU
   ───                         ─────                                   ───
-  /brief "what"     ──►  reads code, asks ≤3 questions,
-                         proposes size + planned data flow     ──►  ■ Stop 1  "ok"
-                         (Large only: writes an OpenSpec plan) ──►  ■ Stop 2  "ok"
+  one sentence      ──►  reads code, asks what is unclear,
+                         proposes size + flow before/after     ──►  ■ Stop 1  "ok"
+                         (Large only: writes an OpenSpec plan) ──►  ■ Stop 2  answers + "ok"
                          builds, runs tests, reviews itself,
-                         explains what it built                ──►  ■ Stop 3  retell + "done"
+                         tries the change for real,
+                         explains what it built                ──►  ■ Stop 3  answers + "done"
                          archives, pushes, opens PR with auto-merge,
-                         watches the pipeline, cleans up
+                         watches the pipeline, cleans up,
+                         checks production after the deploy
 ```
 
 You type only at the stops: answers, questions, "ok", and "done". Between the stops the agent runs every step by itself.
@@ -54,8 +56,8 @@ You type only at the stops: answers, questions, "ok", and "done". Between the st
 
 - `/memory` lists `AGENTS.md`. Never run `/init`: it creates a `CLAUDE.md`, and Claude Code then stops reading `AGENTS.md`.
 - `/skills` shows `opsx:update` as user-only, and `opsx:propose`, `opsx:apply`, `opsx:archive` as available to Claude.
-- `bash .claude/hooks/guard.test.sh` prints no `FAIL`. Ask Claude to run `cat .env`: the hook blocks it. Ask for `git push --dry-run`: an approval prompt appears.
-- In auto mode (`Shift+Tab`), run `/brief` on a tiny change. You should only need to answer at Stop 1 and Stop 3.
+- `bash .claude/hooks/guard.test.sh` prints no `FAIL`. Ask Claude to run `cat .env`: the hook blocks it. Ask for `git push --dry-run`, then for `rm -rf` of a folder you made for the test: an approval prompt appears each time.
+- In auto mode (`Shift+Tab`), ask for a tiny change in one plain sentence. The agent starts the brief by itself, and you should only need to answer at Stop 1 and Stop 3.
 - On GitHub or GitLab, protect `main`: changes only through PR/MR, required pipeline, auto-merge allowed. This is the only guard nothing can bypass.
 
 ---
@@ -66,62 +68,160 @@ You type only at the stops: answers, questions, "ok", and "done". Between the st
 
 | Size | When | Who builds | Plan lives in | Stops |
 | --- | --- | --- | --- | --- |
-| **Trivial** | A typo, a rename, one line | Agent, directly | Nowhere | None |
-| **Small** | One module, no behavior described in `openspec/specs/`, nothing risky | The agent in your session | `plans/<name>.md` | 1 and 3 |
-| **Large** | Anything bigger, or anything touching **data migration or deletion, auth or permissions, a public API or contract, payments, or security settings** (even one line) | A worker through `orca-delegate` | `openspec/changes/<name>/` | 1, 2 and 3 |
+| **Trivial** | A typo, a rename, one line, and not high risk | Agent, directly | Nowhere | None |
+| **Small** | Not high risk, and it fits in one session, however many modules it touches | The agent in your session | `plans/<name>.md` | 1 and 3 |
+| **Large** | High risk, or too big for one session | A worker through `orca-delegate` | `openspec/changes/<name>/` | 1, 2 and 3 |
 
-If you ask for a change without `/brief`, the agent asks you to type `/brief <what>` and waits.
+**High risk**, even in one line: changing or deleting data already stored (a new table or an empty column is not), auth or permissions (who may see or do what), a breaking change to an API or contract whose callers this change does not update, payments, or security settings. Adding an optional field or a new endpoint is not a breaking change.
 
-### ① Brief: `/brief <what, or an issue link>`
+A Small change that alters behavior described in `openspec/specs/` updates that spec in the same change.
+
+### ① Brief: one plain sentence, or an issue link
+
+Say what you want the way you would tell a colleague: "the order button sends two mails, fix it". You do not need to say where, when, or why: the agent looks that up in the code and asks only what it cannot find. Typing `/brief` in front works too, and starts the brief when the agent did not.
 
 The agent:
-1. **Checks the previous change.** If there are uncommitted changes or an open PR/MR, it stops and tells you. Only a `fix/` for broken production may start while another change is open. If the previous PR has merged, it cleans up the old branch.
+1. **Checks what is still open.** A PR/MR that waits for its merge, or an unrelated file with uncommitted changes, does not stop it: it names them in one line and goes on. It asks you only when the new change needs one of the same files, or when the current branch holds a change that is not pushed yet. If the previous PR has merged, it cleans up the old branch.
 2. **Reads** the code, `openspec/specs/`, and open changes, read-only. For a **bug**, it finds the root cause with evidence (`file:line`, input, wrong output). It never plans a fix for a guessed cause.
-3. **Asks** at most three questions, each with its recommended answer.
-4. **Sends Stop 1** in your language, in a fixed layout:
+3. **Asks** only what changes the plan and what the code does not answer. Small: at most three questions. Large: rounds of up to three, until nothing open would change the plan. For a bug or a Large change it first asks for your own guess, so you think before you see the answer ("skip" is fine). Every question looks like this:
 
 ```
-## signup-validation · Small (one module, nothing risky)
+---
 
-What:          Reject sign-ups with an invalid email
-Why:           Bad emails bounce the welcome mail (proposed)
-Out of scope:  Checking that the address exists
-Done when:     An invalid email shows an error and nothing is saved
-Cause:         (bugs only) the form skips validation, src/signup.ts:42
+### ❓ 1. What about old orders that already got two mails?
 
-Planned flow:
-  [Form] --email--> [Check format] --bad--> [Show error]
-                         │ ok
-                         ▼
-                    (DB: users) --> [Send welcome mail]   ✗ mail fails → user still saved
+The fix only covers new orders.
 
-Tasks:
-  1. Add the format check. Verify: npm test -- signup
-  2. Show the error under the field. Verify: manual check in the browser
+- **A. Leave them** (recommended): customers get no extra mail
+- **B. Send an apology**: customers get a third mail
+
+---
+
+Answer `1A 2A`, or `ok` to take every recommendation. Type `2?` when question 2 is unclear.
+```
+
+4. **Sends Stop 1** in your language, in at most 45 lines, in a fixed layout. When only you can confirm the cause of a bug (live data, a setting), it first gives you one check to do and waits:
+
+````
+## duplicate-order-mail · Small · low risk (fits in one session)
+
+Each order sends one confirmation mail, because customers complain about getting two.
+
+**Cause:** a slow send is retried without checking whether the mail went out, src/mail.ts:42
+**Your guess:** right that it is sent twice; the retry causes it, not the button
+
+```
+BEFORE
+ 1. The customer places an order
+ 2. The system saves the order
+ 3. The system sends the confirmation mail
+      If sending takes too long: it assumes the mail was not sent, and sends it again
+ RESULT: the customer gets two mails
+
+AFTER
+ 1. The customer places an order
+ 2. The system saves the order
+ 3. [NEW] The system checks: was a mail already sent for this order?
+      Yes: it stops here
+      No:  it goes on to step 4
+ 4. [CHANGED] The system sends the mail and records "sent"
+      If sending fails: nothing is recorded, and it tries again later
+ RESULT: the customer gets one mail
+```
+
+Technical names: step 3 is an idempotency check
+
+**Please check**
+- Assumption: old orders that got two mails are left alone
+- Follows: the duplicate check of the invoice export, src/invoice.ts:88
+- Risk: a crash between sending and recording can still send a second mail
+- Out of scope: the wording of the mail
+
+**Done when:** a slow mail service still leads to one mail per order
+
+**Tasks**
+1. Add a test that sends twice after a timeout. Verify: npm test -- mail fails on it
+2. Check and record "sent". Verify: npm test -- mail passes
+
+**Checked:** read the code and traced the retry. **Not checked:** the live mail service
 
 Say ok and I will build it.
-```
+````
 
-**The planned flow** follows the data, not the code: input, each step, where data is stored, output. It uses no file or function names, so you can judge it without reading code. It must show at least one `✗` failure path. When no data moves (docs, wording, one config value), it says `Flow: none (<reason>)`.
+**The flow** is written for someone who does not read code: before and after, one "who does what" per step, what happens when something fails, and what the user sees at the end. Technical terms sit in one line below it. The step numbers stay the same until Stop 3, so you can say "step 3 is wrong". When nothing changes for a user or for the data, it says `Flow: none (<reason>)`.
 
-**■ Stop 1.** You check the brief, the flow, and the size (for Small, also the tasks), then say "ok". After that, the agent cuts the branch `feat|fix|chore/<name>` from an up-to-date `main`.
+**Please check** holds what is easy to miss: what the agent decided without asking, which existing code it will imitate, and what can still go wrong.
+
+**■ Stop 1.** You check the flow, the points under "Please check", and the size (for Small, also the tasks), then say "ok". After that, the agent cuts the branch `feat|fix|chore/<name>` from an up-to-date `main`.
 
 ### ② Plan (Large only): `/opsx:propose <name>`
 
 The agent writes `openspec/changes/<name>/`:
-- `proposal.md`: the problem, the intent, and what is out of scope;
+- `proposal.md`: the problem, the intent, what is out of scope, and "Done when";
 - `specs/`: requirements, each with WHEN/THEN scenarios;
-- `design.md`: hard-to-reverse decisions and the data-flow diagram;
+- `design.md`: hard-to-reverse decisions, the flow before and after, and the rollback;
 - `tasks.md`: small tasks, each with a check.
 
 The rules for these files live in `openspec/config.yaml`.
 
-**■ Stop 2.** The agent shows a 5–10 line summary plus the flow, and you approve it. You can also name a different model, for example "build with opus high". After Stop 2 it is a good moment to `/clear`: the plan holds the state.
+**■ Stop 2.** `present-plan` shows the plan in the same form as the brief:
+
+````
+## 📋 delete-account · Plan · Large, high risk (deletes data)
+
+Customers can delete their own account. It is locked for 30 days before it is really deleted, so they can still change their mind.
+
+### 🔀 Planned flow
+
+```
+ 1. The customer clicks "Delete account" and types the password again
+
+ 2. The system checks: does the customer have an order on its way?
+      Yes: it says the account cannot be deleted yet, and stops here
+      No:  it goes on to step 3
+
+ 3. The system locks the account and sends a mail
+      ⚠ New since the brief: the mail has a link to get the account back
+
+ 4. After 30 days, the system deletes the name, phone number, and address
+      If deleting fails halfway: the account stays locked, and it goes on the next day
+
+ RESULT: the system no longer holds the customer's personal data
+```
+
+### ❓ 1. What happens to the customer's old orders?
+
+- **A. Keep the orders, delete the name** (recommended): revenue stays right, but nobody can tell whose order it was
+- **B. Delete the orders too**: nothing is left, but old revenue reports become wrong
+
+⚠️ Hard to change later: what is deleted cannot be brought back
+
+### ↩️ If it goes wrong
+
+- Turn off the delete button: no more accounts are deleted
+- Accounts locked for less than 30 days: can be unlocked
+- **Cannot be undone:** accounts older than 30 days are gone
+
+### 🔨 What will be built
+
+6 tasks, touching: the account page, login, mail
+
+**Worker:** Sonnet 5.6, medium
+
+Type `ok` to take the recommendation and start building, `1B` to choose otherwise, or `ok opus high` to change the model. Type `1?` when question 1 is unclear, or `details` to see the tasks.
+````
+
+- **The flow** keeps the step numbers you approved at Stop 1. Each `⚠` marks what the plan added or changed since then.
+- **The questions** are only the choices that are hard to undo or had a real alternative, three at most. Type `details` for the other decisions and the tasks.
+- **If it goes wrong** is always there when the change touches stored data, and says what cannot be undone.
+- **The worker** builds the change. The choice is saved in the first line of `tasks.md`, and the agent offers it again for the next Large change in the same session.
+
+Your answers are written into the plan before the build starts. After Stop 2 it is a good moment to `/clear`: the plan holds the state.
 
 ### ③ Build
 
 - **Small:** the agent builds it in your session.
-- **Large:** `orca-delegate` starts a worker (default `claude` / `claude-sonnet-5-5` / `medium`) that runs `/opsx:apply`. The agent answers the worker's questions and checks that the worker only touched the files the plan lists. When Orca is not available, the agent says so and, after your ok, uses a Claude Code subagent with the same spec.
+- **Large:** `orca-delegate` starts the worker you chose at Stop 2 (default Sonnet 5.6, `medium`), which runs `/opsx:apply`. The agent answers the worker's questions and checks that the worker only touched the files the plan lists. When Orca is not available, the agent says so and, after your ok, uses a Claude Code subagent with the same spec.
 
 Either way:
 - only the tasks in the plan are touched;
@@ -134,25 +234,76 @@ Either way:
 
 1. `/code-review low` (Small) or `/code-review medium` (Large) looks for correctness bugs.
 2. `/ponytail-review` looks for over-engineering: what can be deleted or replaced by something that already exists.
+3. **Tries it for real** against each "Done when" of the brief: opens the screen, calls the endpoint, or runs the job on local or test data, and notes what it saw. Passing tests do not count. When it cannot run the change, or cannot tell that it stays away from production, it does not run it: it says so at Stop 3 and gives you the steps to try.
 
-Confirmed bugs are fixed without asking: they are written under `## Review fixes` in the plan and built, two rounds at most. Design, scope, and deletion findings wait for you at Stop 3.
+Confirmed bugs, and anything the try-out shows is wrong, are fixed without asking: they are written under `## Review fixes` in the plan and built, two rounds at most. Design, scope, and deletion findings wait for you at Stop 3.
 
 ### ⑤ Explain: `/explain-back <name>`
 
-One screen, in your language, in this order:
+One message, in your language, laid out with the same space as the brief:
 
-| Part | What you get |
-| --- | --- |
-| Summary | **Before → now**, and what a user notices |
-| Flow | The actual data flow, drawn like the planned one, with no code names |
-| Example run | One concrete input traced step by step to what the user sees |
-| Planned vs actual | One row per step: `file:line` and a mark: `✓` as planned, `⚠` differs, `+` added, `−` missing |
-| Decisions | Up to five, each with its reason |
-| Pending findings | Review findings and every flow difference, each with a recommendation (fix or skip) |
+````
+## ✅ duplicate-order-mail · built
+
+Before it sends a mail, the system checks whether this order already got one. Each order now sends one mail.
+
+### 🔀 Flow
+
+```
+BEFORE
+
+ 1. The customer places an order
+
+ 2. The system saves the order
+
+ 3. The system sends the confirmation mail
+      If sending takes too long: it assumes the mail was not sent, and sends it again
+
+ RESULT: the customer gets two mails
+
+
+NOW
+
+ 1. The customer places an order
+
+ 2. The system saves the order
+
+ 3. [NEW] The system checks: was a mail already sent for this order?
+      Yes: it stops here
+      No:  it goes on to step 4
+
+ 4. [CHANGED] The system sends the mail, then records "sent"
+      If sending fails: nothing is recorded, and it tries again later, at most 5 times
+      ⚠ Differs from the plan: the plan does not say how many times to retry
+
+ RESULT: the customer gets one mail
+```
+
+### 🧪 Tried
+
+- Placed an order while the mail service was slow: only 1 mail ✓
+- Automated tests: 42 passed ✓
+- **Not tried:** the real mail service
+
+### 💡 1. Quiz: the mail is sent, then the machine crashes before it records "sent". What happens?
+
+- **A.** The customer still gets one mail
+- **B.** The customer may get two mails
+
+### ❓ 2. How many times should it retry when sending fails?
+
+- **A. 5 times** (recommended, as built): when the failure lasts long, the customer gets no mail
+- **B. Forever** (changes the code): more certain, but mails pile up while the mail service is down
+
+Answer `1B 2A`, or `done` to skip question 1, take the recommendations, and push. Type `2?` when question 2 is unclear, or `details` to see which file holds each step.
+````
+
+**The flow** shows what the built code does, with the step numbers you approved at Stop 1. Each `⚠` marks a difference from the plan, right under its step, and comes back as a question.
 
 **■ Stop 3.**
-- **Retell:** you tell the flow back in 2–3 sentences, including what happens when the riskiest step fails. The agent confirms what is right and corrects what is not, with the `file:line` to read. Say "skip" to skip.
-- **Decide:** you ask questions and pick which findings to fix. Picked ones go back to Build.
+- **Quiz:** one situation about the riskiest part, to check that the flow is clear to you. The agent then says what really happens, with the `file:line` to read. It is optional: `done` skips it.
+- **Decide:** each review finding kept for you, and each difference from the plan, is a question with a recommendation. An option marked "changes the code" goes back to Build, and you see the result at Stop 3 again before anything is pushed, even when you said `done`.
+- **Details:** type `details` for the table of steps with their `file:line` and a mark (`✓` as planned, `⚠` differs, `+` added, `−` missing), the key decisions, and the technical names.
 - **Re-explain:** if something does not land, say so or type `/wait-what`, and the agent re-explains it more simply.
 
 ### ⑥ Done
@@ -162,6 +313,15 @@ When you say "done":
 2. The agent pushes the branch (you approve the push) and opens a PR/MR with auto-merge.
 3. It watches the pipeline and reports. If the pipeline fails, it fixes it on the same branch.
 4. After the merge, it switches to `main`, pulls, and deletes the local branch.
+5. When the merge deploys, it waits for the deploy and checks production before it says the change is done:
+
+| How it checks | When |
+| --- | --- |
+| Requests the address with one command | An API, or to see that the page is up |
+| Opens the page in Orca's or the app's own browser | The screen matters and needs no login |
+| Gives you one or two steps, or uses Claude in Chrome if you allow it for that check | The page needs your login |
+
+It only looks, and never changes anything on production. When something is broken, it tells you at once and proposes a rollback. To save it from searching for the address, add a line `Production: <address>` to `AGENTS.md`.
 
 Then `/clear` before the next change.
 
@@ -171,13 +331,16 @@ Then `/clear` before the next change.
 
 | You type | When | What happens |
 | --- | --- | --- |
-| `/brief <what>` | Starting any non-trivial change or bug | Brief, questions, Stop 1 |
-| answers, `ok` | At Stop 1 and Stop 2 | The agent continues to the next step |
-| `build with <model> <effort>` | At Stop 2 | Overrides the worker model for this change |
-| your retelling, questions, finding numbers | At Stop 3 | Checks your understanding; picked findings are fixed |
-| `skip` | At the retell question | Skips the retell |
+| one plain sentence, or an issue link (`/brief` in front is optional) | Starting any non-trivial change or bug | Brief, questions, Stop 1 |
+| `1A 2B`, or `ok` for every recommendation | When the brief asks questions | The agent goes on to Stop 1; `2?` explains question 2 again |
+| your guess, or `skip` | Before a bug's cause or a Large flow is shown | Stop 1 says what was right and what differs |
+| `ok` | At Stop 1 and Stop 2 | The agent continues to the next step |
+| `ok <model> <effort>`, for example `ok opus high` | At Stop 2 | Approves the plan and builds it with that model |
+| `1B`, or any question | At Stop 2 | Picks that option, writes it into the plan, and starts the build; a question is answered first |
+| `1B 2A`, or any question | At Stop 3 | Answers the quiz and your questions; an option that changes the code is built, then shown to you again |
+| `details` | At Stop 2 and Stop 3 | Shows the tasks (Stop 2) or the file and line of each step (Stop 3), and the other decisions |
 | `/wait-what` | Any time an answer is unclear | The agent re-explains its last message more simply |
-| `done` | After Stop 3 | Archive, push, PR with auto-merge, cleanup |
+| `done` | At Stop 3 | Skips the quiz and takes the recommendations; then archive, push, PR with auto-merge, cleanup, a look at production |
 | `/clear` | After done, or after Stop 2 on Large | Fresh context; the plan files hold the state |
 | `/handoff` | The session is long but the change is not done | Writes a handoff note; paste its last line into a new session |
 
@@ -188,13 +351,14 @@ Then `/clear` before the next change.
 ```
 main ──●──────────●──────────●────  production: every merge deploys
        ↑ PR/MR    ↑ PR/MR    ↑ PR/MR   auto-merge once the verify jobs pass, then the deploy job runs
-     feat/a     fix/b      feat/c      one change at a time, each cut from main after the previous merge
-                                       (only a fix/ for broken production may start while another is open)
+     feat/a     fix/b      feat/c      each cut from main; the next may start
+                                       while the previous one waits for its merge
 ```
 
 - `main` is the only long-lived branch, and it is production. Nobody pushes to it or merges into it locally.
 - Each change gets one branch: `feat/<name>`, `fix/<name>`, or `chore/<name>`.
-- One commit per verified task.
+- One commit per verified task, with files staged by name, so your own unfinished files never end up in a commit.
+- **Two changes open at once:** the agent asks first when both need the same file, and brings the newest `main` into the branch before it pushes. Every push still asks you.
 - **Rollback:** revert the bad merge on a `fix/` branch and ship it like any change. Use `git revert -m 1 <merge commit>`, or drop `-m 1` for a squash merge.
 
 The commands the agent runs for one change:
@@ -219,10 +383,22 @@ Without a pipeline, the agent opens the PR/MR without auto-merge and waits for y
 | --- | --- | --- |
 | **Deny rules** in `.claude/settings.json` | Claude's file tools reading or editing `.env` files (`.env.example` and `.env.sample` stay open), reading keys and credentials, and editing `CLAUDE.md`, `CLAUDE.local.md`, `.claude/settings.json` and `.claude/hooks/` | A script that opens the files itself |
 | **Ask rule** in `.claude/settings.json` | Every `git push` waits for your approval | A push written in another form (the hook catches the common ones) |
-| **Hook** `.claude/hooks/guard.sh` (bash + jq, runs before every shell command) | Commands that name a `.env` path (any variant except `.env.example`, `.env.sample`, `.env.template`), and `git <options> push` (for example `git -C dir push`), which would slip past the ask rule. If the hook fails, it blocks | A script or alias that hides the path or the push |
+| **Hook** `.claude/hooks/guard.sh` (bash + jq, runs before every shell command) | Commands that name a `.env` path (any variant except `.env.example`, `.env.sample`, `.env.template`), and `git <options> push` (for example `git -C dir push`), which would slip past the ask rule. Deletes that cannot be undone wait for your approval (list below). If the hook fails, it blocks | A script or alias that hides the path, the push, or the delete |
 | **Protected `main`** on GitHub/GitLab with a required pipeline | Any direct push to `main`, and any merge whose checks fail | Only a repository admin |
 
 Only the last layer is a hard limit. Without an OS sandbox a script can still read `.env`, so keep real secrets out of the working tree.
+
+**Deletes that ask you first**, in auto mode and with bypass permissions too:
+
+| Command | What would be lost |
+| --- | --- |
+| `rm -r` of a folder | The folder, for good |
+| `git reset --hard`, `git clean -f`, `git checkout -- <file>`, `git restore <file>` | Changes that are not committed |
+| `git stash drop`, `git stash clear` | Code put aside |
+| `docker volume rm` or `prune`, `docker compose down -v` | Data in docker volumes |
+| `DROP`, `TRUNCATE`, `DELETE FROM`, and database reset commands (`dropdb`, `alembic downgrade`, `prisma migrate reset`, ...) | Data in a database, test databases included |
+
+These do not ask: `rm -r` inside `/tmp` or of output that a build or test makes again (`dist`, `node_modules`, `test-results`, ...), and `git branch -D`, which the harness runs after a merge. The guard reads only the command itself: it does not see a delete inside a script, or `git checkout <file>` without `--`. A worker that hits a prompt waits until you answer.
 
 Use auto mode day to day. Use bypass permissions only for a long build you leave unattended.
 
@@ -253,7 +429,8 @@ openspec/
 
 | Skill | Step | Started by |
 | --- | --- | --- |
-| `brief` | ① Brief and Stop 1 | You (`/brief`) |
+| `brief` | ① Brief and Stop 1 | The agent when you ask for a change, or you (`/brief`) |
+| `present-plan` | ② Plan and Stop 2, Large | The agent |
 | `orca-delegate` | ③ Build, Large | The agent |
 | `tdd` | ③ Build: how to write tests worth keeping | The agent |
 | `ponytail-review` | ④ Review: over-engineering | The agent |
@@ -291,7 +468,8 @@ openspec/
 | What counts as Small or Large, the stops, review levels, git rules | `AGENTS.md` (loaded every turn, so keep it short) |
 | The brief, its questions, the Stop 1 layout, the planned flow | `.claude/skills/brief/SKILL.md` |
 | Rules for Large-change documents (proposal, specs, design, tasks) | `openspec/config.yaml`, and the template copy in `HARNESS-SETUP.md` |
-| Worker agent, model, effort | `.claude/skills/orca-delegate/SKILL.md` |
+| The default worker (agent, model, effort); for one change or session, name it at Stop 2 instead | `.claude/skills/orca-delegate/SKILL.md` |
+| The Stop 2 message | `.claude/skills/present-plan/SKILL.md` |
 | The Stop 3 explanation | `.claude/skills/explain-back/SKILL.md` |
 | Guardrails | `.claude/settings.json`, `.claude/hooks/guard.sh` (edit them yourself: the agent is denied). After a hook change, add a case to `.claude/hooks/guard.test.sh` and run it |
 
@@ -325,7 +503,7 @@ Hard limits belong in `.claude/settings.json` or the hook. Mechanical rules (for
 | `openspec: command not found` | The CLI is not installed globally | `npm install -g @fission-ai/openspec@latest` |
 | Deleted skills or commands come back | `openspec update` regenerated them | Delete them again, or change the profile with `openspec config profile` first (untested) |
 | A hidden skill shows up again | Its `skillOverrides` entry is missing, misspelled, or in the wrong file | Check `/skills`; template entries are in `.claude/settings.local.json`, yours in `~/.claude/settings.json` |
-| `/brief` says it cannot check open PRs | `gh` or `glab` is missing or not logged in | Install it and log in; until then `/brief` skips that check |
+| The brief says it cannot check open PRs | `gh` or `glab` is missing or not logged in | Install it and log in; until then the brief skips that check |
 
 ---
 

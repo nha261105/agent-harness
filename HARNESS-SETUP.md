@@ -27,7 +27,7 @@ Run `openspec init --tools claude,antigravity`. Check: `openspec list --json` re
 
 ## 2. Remove what `init` generated beyond the harness
 
-Delete `.claude/skills/openspec-*`, `.claude/commands/opsx/explore.md`, `.claude/commands/opsx/sync.md`, and `.claude/skills/grilling/` (left by an older harness). Leave the `.agents/` files `init` created; Antigravity reads them. Check: `.claude/skills/` holds no `openspec-*` entry and at least `brief`, `explain-back`, `handoff`, `orca-delegate`, `ponytail-review`, `tdd`, and `wait-what`, `.claude/hooks/guard.sh` exists, and `.claude/commands/opsx/` holds `apply.md`, `archive.md`, `propose.md`, and `update.md`.
+Delete `.claude/skills/openspec-*`, `.claude/commands/opsx/explore.md`, `.claude/commands/opsx/sync.md`, and `.claude/skills/grilling/` (left by an older harness). Leave the `.agents/` files `init` created; Antigravity reads them. Check: `.claude/skills/` holds no `openspec-*` entry and at least `brief`, `explain-back`, `handoff`, `orca-delegate`, `ponytail-review`, `present-plan`, `tdd`, and `wait-what`, `.claude/hooks/guard.sh` exists, and `.claude/commands/opsx/` holds `apply.md`, `archive.md`, `propose.md`, and `update.md`.
 
 Do not run `openspec update` afterwards; it regenerates what you just removed.
 
@@ -71,42 +71,23 @@ When the repository uses git and `.gitignore` lacks `.claude/settings.local.json
 ```yaml
 schema: spec-driven
 
-# Project context: constraints an agent cannot infer by reading the repo.
+# What an agent cannot infer from the repo.
 context: |
-  Language: English. Write every artifact in English, keeping OpenSpec keywords (SHALL, WHEN, THEN, ADDED Requirements) unchanged.
-  The human reviews every plan before any code or file edit happens, and the implementer may be a different agent (Claude Code or Antigravity) that sees only the change folder.
+  Write every artifact in English, keeping OpenSpec keywords (SHALL, WHEN, THEN, ADDED Requirements) unchanged.
+  The human approves the plan before any code is written. The implementer may be another agent that sees only the change folder.
   <project constraints from the human>
 
-# Per-artifact rules: appear only in the matching artifact.
+# Added to OpenSpec's own instructions for each file. Do not repeat what those or AGENTS.md already say.
 rules:
   proposal:
-    - State the problem and the intent in plain terms a reviewer can approve or reject in two minutes.
-    - Include an "Out of scope" section.
-  specs:
-    - Give every requirement at least one scenario in WHEN/THEN form that can be checked.
+    - Include "Out of scope", and "Done when" with the results the human can observe, from the brief.
   design:
-    - Record the decisions that were hard to reverse or had real alternatives, with the reason for each choice.
-    - For each new dependency, record why the standard library, native platform features, and dependencies already installed do not cover the need.
-    - Include a data flow diagram as plain text in a fenced block, showing the input, each step and what the data becomes, where it is stored, output or side effect, with no file or function names. Mark each failure path with ✗ and what happens then. Start from the planned flow in the brief.
+    - Include "Flow", the BEFORE and AFTER from the brief with the same words and step numbers, updated where this plan differs. Below it, say what data each step stores and where.
+    - Include "Rollback". For stored data, say how to stop the damage, what can be restored and how, and what cannot be undone; a task creates any backup or switch this needs. Otherwise, say what reverting the merge brings back.
   tasks:
-    - Make each task small enough to finish and check on its own.
-    - When a task adds a test, name its seam: the public interface the test goes through.
-    - End each task with a verifiable done condition.
-    - Write each task so an agent that never saw the conversation can carry it out from the change folder alone.
-    - Before a task adds new code, check in order whether code in this repository, the standard library, native platform features, or dependencies already installed cover the need, and point the task there. A task adds new code only when none of these does.
-    - Keep the change small enough to build in one session; plan larger work as several changes, starting with the smallest useful one.
-
-# Per-operation guidance: advisory, not enforced.
-operations:
-  apply:
-    guidance:
-      - Work only on tasks listed in tasks.md.
-      - Tick a task only after verifying its done condition.
-      - When the plan and the code disagree, stop and report the gap to the human.
-      - Before writing a new function, helper, or dependency, search this repository for one that already does the job, and reuse it.
-  archive:
-    guidance:
-      - Summarize what shipped and any deviations before archiving.
+    - Reuse before adding. Point each task to what already covers the need (this repository, the standard library, the platform, installed dependencies). For a new dependency, say why none of these does.
+    - When a task adds a test, name the public interface it goes through (its seam).
+    - Keep the change small enough to build in one session; split larger work into several changes, the smallest useful one first.
 ```
 
 Check: `openspec context --json` returns a `root` and prints no warning (a warning means a config rule was dropped; fix the config and rerun), and `AGENTS.md` no longer mentions `HARNESS-SETUP.md`.
@@ -127,7 +108,7 @@ Report in a few lines: what changed, which commands ran and their results, and w
 > 1. Khởi động lại Claude Code trong repo này.
 > 2. Gõ `/memory` và kiểm tra `AGENTS.md` có trong danh sách.
 > 3. Gõ `/skills` và kiểm tra `opsx:update` là user-only, `opsx:propose`, `opsx:apply`, `opsx:archive` thì không, và không còn skill `openspec-*` nào.
-> 4. Bật auto mode (`Shift+Tab`), rồi thử `/brief` với một việc nhỏ: bạn chỉ cần trả lời và nói "ok" ở Stop 1 và Stop 3 (việc nhỏ không có Stop 2).
+> 4. Bật auto mode (`Shift+Tab`), rồi nhờ agent làm một việc nhỏ bằng một câu bình thường, không cần gõ `/brief`: bạn chỉ cần trả lời, gõ `ok` ở Stop 1 và `done` ở Stop 3 (việc nhỏ không có Stop 2).
 > 5. Bảo vệ `main` trên nền tảng của repo (đây là lớp duy nhất chặn được mọi cách push):
 >    - GitLab: Settings → Repository → Protected branches: `main` với Allowed to push = No one, Allowed to merge = Maintainers. Settings → Merge requests: bật "Pipelines must succeed" và auto-merge.
 >    - GitHub: Settings → General: bật "Allow auto-merge". Settings → Rules (hoặc Branches): với `main`, bắt buộc pull request và các status check verify phải xanh.

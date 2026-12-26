@@ -21,7 +21,8 @@ This repository is the template. You copy it into a real project and then work t
                          tries the change for real,
                          explains what it built                ──►  ■ Stop 3  answers + "done"
                          archives, pushes, opens PR with auto-merge,
-                         watches the pipeline, cleans up
+                         watches the pipeline, cleans up,
+                         checks production after the deploy
 ```
 
 You type only at the stops: answers, questions, "ok", and "done". Between the stops the agent runs every step by itself.
@@ -312,6 +313,15 @@ When you say "done":
 2. The agent pushes the branch (you approve the push) and opens a PR/MR with auto-merge.
 3. It watches the pipeline and reports. If the pipeline fails, it fixes it on the same branch.
 4. After the merge, it switches to `main`, pulls, and deletes the local branch.
+5. When the merge deploys, it waits for the deploy and checks production before it says the change is done:
+
+| How it checks | When |
+| --- | --- |
+| Requests the address with one command | An API, or to see that the page is up |
+| Opens the page in Orca's or the app's own browser | The screen matters and needs no login |
+| Gives you one or two steps, or uses Claude in Chrome if you allow it for that check | The page needs your login |
+
+It only looks, and never changes anything on production. When something is broken, it tells you at once and proposes a rollback. To save it from searching for the address, add a line `Production: <address>` to `AGENTS.md`.
 
 Then `/clear` before the next change.
 
@@ -330,7 +340,7 @@ Then `/clear` before the next change.
 | `1B 2A`, or any question | At Stop 3 | Answers the quiz and your questions; an option that changes the code is built, then shown to you again |
 | `details` | At Stop 2 and Stop 3 | Shows the tasks (Stop 2) or the file and line of each step (Stop 3), and the other decisions |
 | `/wait-what` | Any time an answer is unclear | The agent re-explains its last message more simply |
-| `done` | At Stop 3 | Skips the quiz and takes the recommendations; then archive, push, PR with auto-merge, cleanup |
+| `done` | At Stop 3 | Skips the quiz and takes the recommendations; then archive, push, PR with auto-merge, cleanup, a look at production |
 | `/clear` | After done, or after Stop 2 on Large | Fresh context; the plan files hold the state |
 | `/handoff` | The session is long but the change is not done | Writes a handoff note; paste its last line into a new session |
 

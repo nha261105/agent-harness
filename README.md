@@ -20,12 +20,14 @@ This repository is the template. You copy it into a real project and then work t
                          builds, runs tests, reviews itself,
                          tries the change for real,
                          explains what it built                ──►  ■ Stop 3  answers + "done"
-                         archives, pushes, opens PR with auto-merge,
-                         watches the pipeline, cleans up,
-                         checks production after the deploy
+                         archives, pushes, opens the PR,
+                         watches the pipeline;
+                         the PR merges by itself
+                         (high risk: it waits for you)         ──►  you merge
+                         cleans up, checks production
 ```
 
-You type only at the stops: answers, questions, "ok", and "done". Between the stops the agent runs every step by itself.
+You type only at the stops: answers, questions, "ok", and "done". A high-risk change also waits for you to merge it. Between the stops the agent runs every step by itself.
 
 ---
 
@@ -310,8 +312,9 @@ Answer `1B 2A`, or `done` to skip question 1, take the recommendations, and push
 
 When you say "done":
 1. A Large change is archived (`/opsx:archive <name>`, "Sync now"), which merges its specs into `openspec/specs/`, and the archive is committed.
-2. The agent pushes the branch (you approve the push) and opens a PR/MR with auto-merge.
+2. The agent pushes the branch (you approve the push) and opens a PR/MR with auto-merge, or without it when the change is high risk.
 3. It watches the pipeline and reports. If the pipeline fails, it fixes it on the same branch.
+   - **High risk: you merge.** When the pipeline is green, the agent stops and tells you what will change on production, how to go back, and what data to back up first. You press merge when it suits you, then tell the agent.
 4. After the merge, it switches to `main`, pulls, and deletes the local branch.
 5. When the merge deploys, it waits for the deploy and checks production before it says the change is done:
 
@@ -340,7 +343,8 @@ Then `/clear` before the next change.
 | `1B 2A`, or any question | At Stop 3 | Answers the quiz and your questions; an option that changes the code is built, then shown to you again |
 | `details` | At Stop 2 and Stop 3 | Shows the tasks (Stop 2) or the file and line of each step (Stop 3), and the other decisions |
 | `/wait-what` | Any time an answer is unclear | The agent re-explains its last message more simply |
-| `done` | At Stop 3 | Skips the quiz and takes the recommendations; then archive, push, PR with auto-merge, cleanup, a look at production |
+| `done` | At Stop 3 | Skips the quiz and takes the recommendations; then archive, push, PR with auto-merge (high risk: you merge), cleanup, a look at production |
+| `merged` | After you merge a high-risk PR/MR | The agent cleans up and checks production |
 | `/clear` | After done, or after Stop 2 on Large | Fresh context; the plan files hold the state |
 | `/handoff` | The session is long but the change is not done | Writes a handoff note; paste its last line into a new session |
 
@@ -351,6 +355,7 @@ Then `/clear` before the next change.
 ```
 main ──●──────────●──────────●────  production: every merge deploys
        ↑ PR/MR    ↑ PR/MR    ↑ PR/MR   auto-merge once the verify jobs pass, then the deploy job runs
+                                       high risk: waits for you to merge
      feat/a     fix/b      feat/c      each cut from main; the next may start
                                        while the previous one waits for its merge
 ```
@@ -359,6 +364,7 @@ main ──●──────────●──────────●
 - Each change gets one branch: `feat/<name>`, `fix/<name>`, or `chore/<name>`.
 - One commit per verified task, with files staged by name, so your own unfinished files never end up in a commit.
 - **Two changes open at once:** the agent asks first when both need the same file, and brings the newest `main` into the branch before it pushes. Every push still asks you.
+- **High risk waits for you:** a change to stored data, permissions, payments, security settings, or an API whose callers would break never merges by itself. A green pipeline only says the tests passed, and a revert brings back the code, not the data.
 - **Rollback:** revert the bad merge on a `fix/` branch and ship it like any change. Use `git revert -m 1 <merge commit>`, or drop `-m 1` for a squash merge.
 
 The commands the agent runs for one change:
@@ -369,6 +375,7 @@ git switch main && git pull --ff-only && git switch -c feat/<name>
 git push -u origin feat/<name>                        # after "done"; you approve the push
 gh pr create --base main --fill && gh pr merge --auto --squash                            # GitHub
 glab mr create --target-branch main --fill --yes && glab mr merge --auto-merge --squash  # GitLab
+                                                      # high risk: only the create half; you merge
 gh pr checks --watch     # or: glab ci status --live
 git switch main && git pull --ff-only && git branch -D feat/<name>   # after the merge
 ```

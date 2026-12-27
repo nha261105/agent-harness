@@ -94,7 +94,7 @@ Check: `openspec context --json` returns a `root` and prints no warning (a warni
 
 ## 5. Branch and pipeline
 
-In `AGENTS.md`, `main` is production: each change is cut from `main`, reaches it through a merge request (GitLab) or pull request (GitHub) with auto-merge on, and deploys once the pipeline's verify jobs pass. Skip this step when the repository has no remote `origin`, and say so in your final report. Otherwise read `git remote get-url origin` to tell GitLab from GitHub, then read the CI config (`.gitlab-ci.yml`, or `.github/workflows/`) and report whether it has verify jobs and a deploy job that runs on `main` after them. Do not create or change the CI config or the platform settings here; those are the human's (step 7 lists the settings). Check: your final report names the platform and what the CI config has or lacks.
+In `AGENTS.md`, `main` is production: each change is cut from `main`, reaches it through a merge request (GitLab) or pull request (GitHub) with auto-merge on (the human merges a high-risk change), and deploys once the pipeline's verify jobs pass. Skip this step when the repository has no remote `origin`, and say so in your final report. Otherwise read `git remote get-url origin` to tell GitLab from GitHub, then read the CI config (`.gitlab-ci.yml`, or `.github/workflows/`) and report whether it has verify jobs and a deploy job that runs on `main` after them. Do not create or change the CI config or the platform settings here; those are the human's (step 7 lists the settings). Check: your final report names the platform and what the CI config has or lacks.
 
 ## 6. Delete this file
 

@@ -345,6 +345,7 @@ Then `/clear` before the next change.
 | `/wait-what` | Any time an answer is unclear | The agent re-explains its last message more simply |
 | `done` | At Stop 3 | Skips the quiz and takes the recommendations; then archive, push, PR with auto-merge (high risk: you merge), cleanup, a look at production |
 | `merged` | After you merge a high-risk PR/MR | The agent cleans up and checks production |
+| `promoted` | After you promote a stage to production (projects with a `Deploy:` line) | The agent checks production |
 | `/clear` | After done, or after Stop 2 on Large | Fresh context; the plan files hold the state |
 | `/handoff` | The session is long but the change is not done | Writes a handoff note; paste its last line into a new session |
 
@@ -360,7 +361,7 @@ main ──●──────────●──────────●
                                        while the previous one waits for its merge
 ```
 
-- `main` is the only long-lived branch, and it is production. Nobody pushes to it or merges into it locally.
+- `main` is the only long-lived branch, and it is production, unless the project has a `Deploy:` line (below). Nobody pushes to it or merges into it locally.
 - Each change gets one branch: `feat/<name>`, `fix/<name>`, or `chore/<name>`.
 - One commit per verified task, with files staged by name, so your own unfinished files never end up in a commit.
 - **Two changes open at once:** the agent asks first when both need the same file, and brings the newest `main` into the branch before it pushes. Every push still asks you.
@@ -379,6 +380,27 @@ glab mr create --target-branch main --fill --yes && glab mr merge --auto-merge -
 gh pr checks --watch     # or: glab ci status --live
 git switch main && git pull --ff-only && git branch -D feat/<name>   # after the merge
 ```
+
+**A stage before production.** When a merge does not go straight to production, say so in one line in the project's `AGENTS.md`:
+
+```
+Deploy: <branch> → <stage and its address> → production (<how you promote>)
+
+Deploy: main → staging https://staging.example.com → production (I run the deploy job)
+Deploy: canary → canary https://canary.example.com → production (I merge the release PR canary → main)
+```
+
+The first name is the branch every change is cut from and merged into. The agent then works like this:
+
+```
+PR/MR into <branch> ──► stage ──► agent checks the stage, tells you how to promote
+                                        │
+                                  you promote, then say "promoted"
+                                        │
+                                  production ──► agent checks production
+```
+
+It never promotes by itself, and until you do, it reports the change as waiting for promotion, not as done. High-risk changes still wait for you to merge them, because a stage can share its database with production. Without the line, a merge into `main` is production.
 
 Without a pipeline, the agent opens the PR/MR without auto-merge and waits for you to merge it; without a remote, it commits and reports. Step 5 of `HARNESS-SETUP.md` checks that your CI has verify jobs and a deploy on `main`. The final step lists the GitHub and GitLab settings to turn on.
 

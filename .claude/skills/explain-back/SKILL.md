@@ -15,7 +15,7 @@ Help the human understand what was built, then let them decide what is left. Fol
    - `details` (or the same word in the human's language): send what "Details" below lists.
    - Any other question: answer it, then repeat the closing line. When an explanation did not land, re-pitch it with the `wait-what` skill before going on.
    - `done`: skip the quiz if it is unanswered, and take the recommended option of every open question.
-5. **Go on.** When a chosen option changes the code, write it under `## Review fixes` in the plan and go back to Build, as `AGENTS.md` describes, even when the human said `done`. Then send Stop 3 again, only for what changed. When nothing is left to change and the human said `done`, go on to Done. When every question is answered but they have not said `done`, ask for it and wait: an answer alone never pushes. Edit no other file in this skill.
+5. **Go on.** When a chosen option changes the code, write it under `## Review fixes` in the plan and go back to Build, as `AGENTS.md` describes, even when the human said `done`. Then send Stop 3 again, only for what changed. When nothing is left to change and the human said `done`, go on as step 5 of the workflow in `AGENTS.md` says. When every question is answered but they have not said `done`, ask for it and wait: an answer alone never pushes. Edit no other file in this skill.
 
 ## Stop 3
 

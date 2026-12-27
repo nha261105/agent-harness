@@ -20,12 +20,14 @@ This repository is the template. You copy it into a real project and then work t
                          builds, runs tests, reviews itself,
                          tries the change for real,
                          explains what it built                ──►  ■ Stop 3  answers + "done"
-                         archives, pushes, opens PR with auto-merge,
-                         watches the pipeline, cleans up,
-                         checks production after the deploy
+                         archives, pushes, opens the PR,
+                         watches the pipeline;
+                         the PR merges by itself
+                         (high risk: it waits for you)         ──►  you merge
+                         cleans up, checks production
 ```
 
-You type only at the stops: answers, questions, "ok", and "done". Between the stops the agent runs every step by itself.
+You type only at the stops: answers, questions, "ok", and "done". A high-risk change also waits for you to merge it. Between the stops the agent runs every step by itself.
 
 ---
 
@@ -52,6 +54,8 @@ You type only at the stops: answers, questions, "ok", and "done". Between the st
    - deletes `HARNESS-SETUP.md` when it is done.
 3. Restart Claude Code and run the checks below.
 
+To update a project that already has the harness, see [Updating a project](#updating-a-project).
+
 ### 3. Check it works
 
 - `/memory` lists `AGENTS.md`. Never run `/init`: it creates a `CLAUDE.md`, and Claude Code then stops reading `AGENTS.md`.
@@ -69,10 +73,21 @@ You type only at the stops: answers, questions, "ok", and "done". Between the st
 | Size | When | Who builds | Plan lives in | Stops |
 | --- | --- | --- | --- | --- |
 | **Trivial** | A typo, a rename, one line, and not high risk | Agent, directly | Nowhere | None |
-| **Small** | Not high risk, and it fits in one session, however many modules it touches | The agent in your session | `plans/<name>.md` | 1 and 3 |
-| **Large** | High risk, or too big for one session | A worker through `orca-delegate` | `openspec/changes/<name>/` | 1, 2 and 3 |
+| **Small** | It fits in one session, however many modules it touches | The agent in your session | `plans/<name>.md` | 1 and 3 |
+| **Large** | Too big for one session | A worker through `orca-delegate` | `openspec/changes/<name>/` | 1, 2 and 3 |
 
 **High risk**, even in one line: changing or deleting data already stored (a new table or an empty column is not), auth or permissions (who may see or do what), a breaking change to an API or contract whose callers this change does not update, payments, or security settings. Adding an optional field or a new endpoint is not a breaking change.
+
+Size decides the path, and risk decides the care. High risk does not make a change Large; it adds these to either size:
+
+| | Not high risk | High risk |
+| --- | --- | --- |
+| Before you approve | The flow and what can go wrong | Also the way back, and what cannot be undone (Stop 1 for Small, Stop 2 for Large) |
+| Questions on a Small change | One round of at most three | More rounds, until every choice that is hard to undo is made |
+| Review | `/code-review low` on Small, `medium` on Large | `/code-review medium` |
+| Merge | By itself when the pipeline is green | You merge |
+
+When a change turns out high risk only while it is being built, the agent stops and shows you the way back before it goes on.
 
 A Small change that alters behavior described in `openspec/specs/` updates that spec in the same change.
 
@@ -83,7 +98,7 @@ Say what you want the way you would tell a colleague: "the order button sends tw
 The agent:
 1. **Checks what is still open.** A PR/MR that waits for its merge, or an unrelated file with uncommitted changes, does not stop it: it names them in one line and goes on. It asks you only when the new change needs one of the same files, or when the current branch holds a change that is not pushed yet. If the previous PR has merged, it cleans up the old branch.
 2. **Reads** the code, `openspec/specs/`, and open changes, read-only. For a **bug**, it finds the root cause with evidence (`file:line`, input, wrong output). It never plans a fix for a guessed cause.
-3. **Asks** only what changes the plan and what the code does not answer. Small: at most three questions. Large: rounds of up to three, until nothing open would change the plan. For a bug or a Large change it first asks for your own guess, so you think before you see the answer ("skip" is fine). Every question looks like this:
+3. **Asks** only what changes the plan and what the code does not answer. Small: at most three questions. Large or high risk: rounds of up to three, until nothing open would change the plan. For a bug or a Large change it first asks for your own guess, so you think before you see the answer ("skip" is fine). Every question looks like this:
 
 ```
 ---
@@ -152,7 +167,7 @@ Say ok and I will build it.
 
 **Please check** holds what is easy to miss: what the agent decided without asking, which existing code it will imitate, and what can still go wrong.
 
-**■ Stop 1.** You check the flow, the points under "Please check", and the size (for Small, also the tasks), then say "ok". After that, the agent cuts the branch `feat|fix|chore/<name>` from an up-to-date `main`.
+**■ Stop 1.** You check the flow, the points under "Please check", and the size (for Small, also the tasks, and the way back when it is high risk), then say "ok". After that, the agent cuts the branch `feat|fix|chore/<name>` from an up-to-date `main`.
 
 ### ② Plan (Large only): `/opsx:propose <name>`
 
@@ -232,7 +247,7 @@ Either way:
 
 ### ④ Review
 
-1. `/code-review low` (Small) or `/code-review medium` (Large) looks for correctness bugs.
+1. `/code-review low`, or `/code-review medium` when the change is Large or high risk, looks for correctness bugs.
 2. `/ponytail-review` looks for over-engineering: what can be deleted or replaced by something that already exists.
 3. **Tries it for real** against each "Done when" of the brief: opens the screen, calls the endpoint, or runs the job on local or test data, and notes what it saw. Passing tests do not count. When it cannot run the change, or cannot tell that it stays away from production, it does not run it: it says so at Stop 3 and gives you the steps to try.
 
@@ -306,12 +321,20 @@ Answer `1B 2A`, or `done` to skip question 1, take the recommendations, and push
 - **Details:** type `details` for the table of steps with their `file:line` and a mark (`✓` as planned, `⚠` differs, `+` added, `−` missing), the key decisions, and the technical names.
 - **Re-explain:** if something does not land, say so or type `/wait-what`, and the agent re-explains it more simply.
 
-### ⑥ Done
+### ⑥ Ship
 
-When you say "done":
+When you say "done", the agent first writes one line at the end of the plan, then follows the `ship` skill:
+
+```
+Numbers: fixes after review 2 · asked again 1
+```
+
+See [Is the harness helping?](#is-the-harness-helping) for what to do with it.
+
 1. A Large change is archived (`/opsx:archive <name>`, "Sync now"), which merges its specs into `openspec/specs/`, and the archive is committed.
-2. The agent pushes the branch (you approve the push) and opens a PR/MR with auto-merge.
+2. The agent pushes the branch (you approve the push) and opens a PR/MR with auto-merge, or without it when the change is high risk.
 3. It watches the pipeline and reports. If the pipeline fails, it fixes it on the same branch.
+   - **High risk: you merge.** When the pipeline is green, the agent stops and tells you what will change on production, how to go back, and what data to back up first. You press merge when it suits you, then tell the agent.
 4. After the merge, it switches to `main`, pulls, and deletes the local branch.
 5. When the merge deploys, it waits for the deploy and checks production before it says the change is done:
 
@@ -340,7 +363,9 @@ Then `/clear` before the next change.
 | `1B 2A`, or any question | At Stop 3 | Answers the quiz and your questions; an option that changes the code is built, then shown to you again |
 | `details` | At Stop 2 and Stop 3 | Shows the tasks (Stop 2) or the file and line of each step (Stop 3), and the other decisions |
 | `/wait-what` | Any time an answer is unclear | The agent re-explains its last message more simply |
-| `done` | At Stop 3 | Skips the quiz and takes the recommendations; then archive, push, PR with auto-merge, cleanup, a look at production |
+| `done` | At Stop 3 | Skips the quiz and takes the recommendations; then archive, push, PR with auto-merge (high risk: you merge), cleanup, a look at production |
+| `merged` | After you merge a high-risk PR/MR | The agent cleans up and checks production |
+| `promoted` | After you promote a stage to production (projects with a `Deploy:` line) | The agent checks production |
 | `/clear` | After done, or after Stop 2 on Large | Fresh context; the plan files hold the state |
 | `/handoff` | The session is long but the change is not done | Writes a handoff note; paste its last line into a new session |
 
@@ -351,14 +376,16 @@ Then `/clear` before the next change.
 ```
 main ──●──────────●──────────●────  production: every merge deploys
        ↑ PR/MR    ↑ PR/MR    ↑ PR/MR   auto-merge once the verify jobs pass, then the deploy job runs
+                                       high risk: waits for you to merge
      feat/a     fix/b      feat/c      each cut from main; the next may start
                                        while the previous one waits for its merge
 ```
 
-- `main` is the only long-lived branch, and it is production. Nobody pushes to it or merges into it locally.
+- `main` is the only long-lived branch, and it is production, unless the project has a `Deploy:` line (below). Nobody pushes to it or merges into it locally.
 - Each change gets one branch: `feat/<name>`, `fix/<name>`, or `chore/<name>`.
 - One commit per verified task, with files staged by name, so your own unfinished files never end up in a commit.
 - **Two changes open at once:** the agent asks first when both need the same file, and brings the newest `main` into the branch before it pushes. Every push still asks you.
+- **High risk waits for you:** a change to stored data, permissions, payments, security settings, or an API whose callers would break never merges by itself. A green pipeline only says the tests passed, and a revert brings back the code, not the data.
 - **Rollback:** revert the bad merge on a `fix/` branch and ship it like any change. Use `git revert -m 1 <merge commit>`, or drop `-m 1` for a squash merge.
 
 The commands the agent runs for one change:
@@ -369,9 +396,31 @@ git switch main && git pull --ff-only && git switch -c feat/<name>
 git push -u origin feat/<name>                        # after "done"; you approve the push
 gh pr create --base main --fill && gh pr merge --auto --squash                            # GitHub
 glab mr create --target-branch main --fill --yes && glab mr merge --auto-merge --squash  # GitLab
+                                                      # high risk: only the create half; you merge
 gh pr checks --watch     # or: glab ci status --live
 git switch main && git pull --ff-only && git branch -D feat/<name>   # after the merge
 ```
+
+**A stage before production.** When a merge does not go straight to production, say so in one line in the project's `AGENTS.md`:
+
+```
+Deploy: <branch> → <stage and its address> → production (<how you promote>)
+
+Deploy: main → staging https://staging.example.com → production (I run the deploy job)
+Deploy: canary → canary https://canary.example.com → production (I merge the release PR canary → main)
+```
+
+The first name is the branch every change is cut from and merged into. The agent then works like this:
+
+```
+PR/MR into <branch> ──► stage ──► agent checks the stage, tells you how to promote
+                                        │
+                                  you promote, then say "promoted"
+                                        │
+                                  production ──► agent checks production
+```
+
+It never promotes by itself, and until you do, it reports the change as waiting for promotion, not as done. High-risk changes still wait for you to merge them, because a stage can share its database with production. Without the line, a merge into `main` is production.
 
 Without a pipeline, the agent opens the PR/MR without auto-merge and waits for you to merge it; without a remote, it commits and reports. Step 5 of `HARNESS-SETUP.md` checks that your CI has verify jobs and a deploy on `main`. The final step lists the GitHub and GitLab settings to turn on.
 
@@ -412,14 +461,18 @@ The agent cannot edit `.claude/settings.json` or `.claude/hooks/` with its file 
 
 ```
 AGENTS.md                  the rulebook: sizes, workflow and stops, guardrails, git, reporting
+sync.sh                    updates the harness files of a project (stays in this repository)
+sync.test.sh               tests for it: bash sync.test.sh
+.github/workflows/test.yml runs both tests on every PR and on main (stays in this repository)
 HARNESS-SETUP.md           installer the agent follows once in a new project, then deletes
-plans/<name>.md            a Small change: Brief, Flow, Tasks (each with Verify:), Review fixes
+plans/<name>.md            a Small change: Brief, Flow, Rollback (high risk), Tasks (each with Verify:), Review fixes
 openspec/
   config.yaml              project context and rules for Large-change documents
   specs/                   what the system does today (filled by archiving Large changes)
   changes/<name>/          a Large change: proposal, specs, design, tasks
   changes/archive/         finished Large changes
 .claude/
+  HARNESS_VERSION          the version a project has
   settings.json            deny and ask rules, and the hook
   hooks/guard.sh           the shell-command guard
   hooks/guard.test.sh      tests for the guard: bash .claude/hooks/guard.test.sh
@@ -435,10 +488,11 @@ openspec/
 | `tdd` | ③ Build: how to write tests worth keeping | The agent |
 | `ponytail-review` | ④ Review: over-engineering | The agent |
 | `explain-back` | ⑤ Explain and Stop 3 | The agent |
+| `ship` | ⑥ Push, PR/MR, merge, cleanup, production check, rollback | The agent after your `done`, `merged`, or `promoted` |
 | `wait-what` | Re-explain more simply | You or the agent |
 | `handoff` | Move to a new session | You (`/handoff`) |
 
-`/code-review` is built into Claude Code. `/opsx:*` come from OpenSpec.
+In a project with this harness, `/ship` runs this skill and hides the `/ship` built into Claude Code. `/code-review` is built into Claude Code. `/opsx:*` come from OpenSpec.
 
 ---
 
@@ -461,11 +515,50 @@ openspec/
 
 ---
 
+## Is the harness helping?
+
+Every finished change ends with two numbers in its plan. Look at them after about ten changes:
+
+```bash
+grep -rH '^Numbers:' plans openspec/changes/archive
+```
+
+| Number | What it counts | When it stays high, improve |
+| --- | --- | --- |
+| `fixes after review` | Tasks under `## Review fixes`: what had to change after the agent thought it was done building | The brief and the plan |
+| `asked again` | Times you had to ask because something was unclear (`2?`, `/wait-what`) | How the stops are written |
+
+When both stay low, look for rules to remove. The agent counts by itself, so read them as a trend. A `+`, as in `1+`, means it could not see the whole conversation, for example after `/clear`.
+
+---
+
+## Updating a project
+
+Run these from this repository:
+
+```bash
+./sync.sh <project>            # shows the version there and what would change; changes nothing
+./sync.sh <project> --apply    # changes the files; you review, commit, and push in the project
+```
+
+It updates the skills, the hook, `.claude/settings.json`, and five sections of `AGENTS.md`: "Choosing the path", "Workflow", "Guardrails", "Git", and "Reporting". It uses what is committed here, on the branch you are on.
+
+- **Replaced:** only a file or section that nobody edited in the project. It knows this because the text equals a version in this repository's history.
+- **Listed, never changed:** what the project edited, and files the harness no longer has. Merge or delete those by hand. The version is written only when nothing edited is left.
+- **Never touched:** the opening lines of `AGENTS.md` (`Verify:`, `Deploy:`, `Production:`), "Gotchas" and the project's own sections, its own skills, `plans/`, and `openspec/`. It tells you when the rules in `openspec/config.yaml` differ. `/opsx:*` comes from OpenSpec, not from here.
+
+So put a project's own rules under "Gotchas" or in a section of their own, not inside the five sections.
+
+---
+
 ## Changing the harness
+
+With each change to a file that projects receive, raise `.claude/HARNESS_VERSION`: the last number for wording and fixes, the middle one for a new step or rule, the first one when you must do something by hand in every project.
 
 | To change | Edit |
 | --- | --- |
-| What counts as Small or Large, the stops, review levels, git rules | `AGENTS.md` (loaded every turn, so keep it short) |
+| What counts as Small or Large, the stops, review levels, the git rules that always apply | `AGENTS.md` (loaded every turn, so keep it short) |
+| Push, PR/MR, merge, production check, stages, rollback | `.claude/skills/ship/SKILL.md` |
 | The brief, its questions, the Stop 1 layout, the planned flow | `.claude/skills/brief/SKILL.md` |
 | Rules for Large-change documents (proposal, specs, design, tasks) | `openspec/config.yaml`, and the template copy in `HARNESS-SETUP.md` |
 | The default worker (agent, model, effort); for one change or session, name it at Stop 2 instead | `.claude/skills/orca-delegate/SKILL.md` |

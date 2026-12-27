@@ -52,6 +52,7 @@ ok "a missing section goes in its place, text unchanged" '[ "$(grep "^## " <<< "
 ok "the project keeps its own lines and sections" 'grep -qx "My app" <<< "$a" && grep -qx "Verify: npm test" <<< "$a" && grep -q "^Deploy: main → staging" <<< "$a" && grep -qx -- "- my gotcha" <<< "$a" && grep -qx mine <<< "$a"'
 ok "the project keeps its own files" 'grep -qx own "$tmp/p/.claude/skills/own/SKILL.md" && grep -qx plan "$tmp/p/plans/a.md"'
 ok "a file the harness dropped is listed, not deleted" '[ -f "$tmp/p/.claude/hooks/guard.ps1" ] && grep -q "guard.ps1" <<< "$out"'
+ok "the spacing stays as it was" '! grep -qzP "\n\n\n" "$tmp/p/AGENTS.md"'
 ok "the version is written" 'grep -qx 2.0.0 "$tmp/p/.claude/HARNESS_VERSION"'
 before=$(sums "$tmp/p"); sync "$tmp/p" --apply
 ok "a second run changes nothing" '[ "$before" = "$(sums "$tmp/p")" ]'
@@ -62,7 +63,10 @@ sed -i.bak 's/^flow 1$/flow 1, mine/' "$tmp/p/AGENTS.md"; sync "$tmp/p" --apply
 ok "an edited file is left alone and listed" 'grep -qx "my brief" "$tmp/p/.claude/skills/brief/SKILL.md" && grep -q "  .claude/skills/brief/SKILL.md" <<< "$out"'
 ok "an edited section is left alone and listed" 'grep -qx "flow 1, mine" "$tmp/p/AGENTS.md" && grep -q "section \"Workflow\"" <<< "$out"'
 ok "with edits the version is not written" '[ ! -e "$tmp/p/.claude/HARNESS_VERSION" ]'
-ok "it warns when the guard does not run" 'grep -q "WARNING: the guard does not run" <<< "$out"'
+ok "it warns when the guard does not run" 'grep -q "WARNING: the harness guard does not run" <<< "$out"'
+
+new_project; sed -i.bak 's/^## Choosing the path$/## Sizes/' "$tmp/p/AGENTS.md"; sync "$tmp/p" --apply
+ok "a missing section with no clear place is listed, not added" '! grep -q "^## Choosing the path" "$tmp/p/AGENTS.md" && grep -q "no clear place" <<< "$out"'
 
 new_project; sed -i.bak 's/$/\r/' "$tmp/p/AGENTS.md"; sync "$tmp/p" --apply
 ok "Windows line ends do not count as an edit" 'grep -qx "path 2" "$tmp/p/AGENTS.md"'

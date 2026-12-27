@@ -66,6 +66,7 @@ When the repository uses git and `.gitignore` lacks `.claude/settings.local.json
 
 - Ask for one or two sentences describing this repository. Replace the opening paragraph of `AGENTS.md` and the maintainer comment below it with them, dropping every mention of the template and of this file.
 - Find one check command in this repository (package manifest scripts, task runners such as a Makefile, CI workflows) that runs its tests, lint, or typecheck. Run it once, show the human the result, and ask them to confirm it or name another (run that one once too). Write it as a line `Verify: <command>` directly under the opening paragraph of `AGENTS.md`. When the repository has no such command, write no `Verify:` line and say so in your final report.
+- Leave the sections "Choosing the path", "Workflow", "Guardrails", "Git", and "Reporting" of `AGENTS.md` word for word as they are, and keep `.claude/HARNESS_VERSION`: later updates replace a section only when nobody edited it. A project rule for the agent goes under "Gotchas" or in a section of its own.
 - Ask which constraints cannot be read from the code (conventions, compatibility rules, anything surprising). Write `openspec/config.yaml` from the block below, putting only those constraints under the marked line.
 
 ```yaml

@@ -58,14 +58,14 @@ sync_file() {
   git show "HEAD:$path" > "$dst"
 }
 
-# Put the new text of section $1 in place of the old one, or after section $2 when it is missing.
+# Put the new text of section $1 in place of the old one, or after section $2 when one is given.
 write_section() {
   awk -v head="## $1" -v after="## $2" -v new="$tmp/new" '
     function put(  line) { while ((getline line < new) > 0) print line; print ""; done = 1 }
     /^## / {
       if (past && !done) put()
       name = $0; sub(/\r$/, "", name)
-      skip = (name == head); past = (!found && name == after)
+      skip = (name == head); past = (name == after)
       if (skip) put()
     }
     !skip { print; last = $0 }
@@ -75,7 +75,7 @@ write_section() {
 }
 
 sync_section() {
-  local name=$1 previous=$2 blob
+  local name=$1 previous=$2 blob # an empty previous: the section is there, replace it
   git show HEAD:AGENTS.md | section "$name" > "$tmp/new"
   section "$name" < "$project/AGENTS.md" > "$tmp/now"
   cmp -s "$tmp/new" "$tmp/now" && return 0
@@ -87,6 +87,9 @@ sync_section() {
     done
     if [ -z "$blob" ]; then edited+=("AGENTS.md, section \"$name\""); return; fi
     updates+=("update  AGENTS.md, section \"$name\"")
+    previous=
+  elif [ -z "$previous" ] || [ -z "$(section "$previous" < "$project/AGENTS.md")" ]; then
+    edited+=("AGENTS.md, section \"$name\" (missing, and no clear place to add it)"); return
   else
     updates+=("add     AGENTS.md, section \"$name\"")
   fi
@@ -121,7 +124,7 @@ if [ -f "$project/openspec/config.yaml" ] &&
   list "Never touched, but its rules differ from the harness:" "openspec/config.yaml"
 fi
 if ! grep -q 'hooks/guard\.sh' "$project/.claude/settings.json" 2>/dev/null; then
-  list "WARNING: the guard does not run here$([ -n "$apply" ] || echo " today"):" ".claude/settings.json does not call .claude/hooks/guard.sh"
+  list "WARNING: the harness guard does not run here$([ -n "$apply" ] || echo " today"):" ".claude/settings.json does not call .claude/hooks/guard.sh"
 fi
 
 echo

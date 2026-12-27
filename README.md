@@ -54,6 +54,8 @@ You type only at the stops: answers, questions, "ok", and "done". A high-risk ch
    - deletes `HARNESS-SETUP.md` when it is done.
 3. Restart Claude Code and run the checks below.
 
+To update a project that already has the harness, see [Updating a project](#updating-a-project).
+
 ### 3. Check it works
 
 - `/memory` lists `AGENTS.md`. Never run `/init`: it creates a `CLAUDE.md`, and Claude Code then stops reading `AGENTS.md`.
@@ -452,6 +454,9 @@ The agent cannot edit `.claude/settings.json` or `.claude/hooks/` with its file 
 
 ```
 AGENTS.md                  the rulebook: sizes, workflow and stops, guardrails, git, reporting
+sync.sh                    updates the harness files of a project (stays in this repository)
+sync.test.sh               tests for it: bash sync.test.sh
+.github/workflows/test.yml runs both tests on every PR and on main (stays in this repository)
 HARNESS-SETUP.md           installer the agent follows once in a new project, then deletes
 plans/<name>.md            a Small change: Brief, Flow, Rollback (high risk), Tasks (each with Verify:), Review fixes
 openspec/
@@ -460,6 +465,7 @@ openspec/
   changes/<name>/          a Large change: proposal, specs, design, tasks
   changes/archive/         finished Large changes
 .claude/
+  HARNESS_VERSION          the version a project has
   settings.json            deny and ask rules, and the hook
   hooks/guard.sh           the shell-command guard
   hooks/guard.test.sh      tests for the guard: bash .claude/hooks/guard.test.sh
@@ -502,7 +508,28 @@ In a project with this harness, `/ship` runs this skill and hides the `/ship` bu
 
 ---
 
+## Updating a project
+
+Run these from this repository:
+
+```bash
+./sync.sh <project>            # shows the version there and what would change; changes nothing
+./sync.sh <project> --apply    # changes the files; you review, commit, and push in the project
+```
+
+It updates the skills, the hook, `.claude/settings.json`, and five sections of `AGENTS.md`: "Choosing the path", "Workflow", "Guardrails", "Git", and "Reporting". It uses what is committed here, on the branch you are on.
+
+- **Replaced:** only a file or section that nobody edited in the project. It knows this because the text equals a version in this repository's history.
+- **Listed, never changed:** what the project edited, and files the harness no longer has. Merge or delete those by hand. The version is written only when nothing edited is left.
+- **Never touched:** the opening lines of `AGENTS.md` (`Verify:`, `Deploy:`, `Production:`), "Gotchas" and the project's own sections, its own skills, `plans/`, and `openspec/`. It tells you when the rules in `openspec/config.yaml` differ. `/opsx:*` comes from OpenSpec, not from here.
+
+So put a project's own rules under "Gotchas" or in a section of their own, not inside the five sections.
+
+---
+
 ## Changing the harness
+
+With each change to a file that projects receive, raise `.claude/HARNESS_VERSION`: the last number for wording and fixes, the middle one for a new step or rule, the first one when you must do something by hand in every project.
 
 | To change | Edit |
 | --- | --- |

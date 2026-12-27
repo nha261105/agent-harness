@@ -323,7 +323,14 @@ Answer `1B 2A`, or `done` to skip question 1, take the recommendations, and push
 
 ### ⑥ Ship
 
-When you say "done", the agent follows the `ship` skill:
+When you say "done", the agent first writes one line at the end of the plan, then follows the `ship` skill:
+
+```
+Numbers: fixes after review 2 · asked again 1
+```
+
+See [Is the harness helping?](#is-the-harness-helping) for what to do with it.
+
 1. A Large change is archived (`/opsx:archive <name>`, "Sync now"), which merges its specs into `openspec/specs/`, and the archive is committed.
 2. The agent pushes the branch (you approve the push) and opens a PR/MR with auto-merge, or without it when the change is high risk.
 3. It watches the pipeline and reports. If the pipeline fails, it fixes it on the same branch.
@@ -505,6 +512,23 @@ In a project with this harness, `/ship` runs this skill and hides the `/ship` bu
 - **The worker on Large.** It reads the change folder from scratch, and the agent spends turns answering it.
 - **Skill descriptions.** They load every session. `HARNESS-SETUP.md` step 3 hides unneeded ones via `skillOverrides` in `.claude/settings.local.json`; hide more there or in `~/.claude/settings.json`.
 - **The diff, read three times:** by `/code-review`, `/ponytail-review`, and `/explain-back`.
+
+---
+
+## Is the harness helping?
+
+Every finished change ends with two numbers in its plan. Look at them after about ten changes:
+
+```bash
+grep -rH '^Numbers:' plans openspec/changes/archive
+```
+
+| Number | What it counts | When it stays high, improve |
+| --- | --- | --- |
+| `fixes after review` | Tasks under `## Review fixes`: what had to change after the agent thought it was done building | The brief and the plan |
+| `asked again` | Times you had to ask because something was unclear (`2?`, `/wait-what`) | How the stops are written |
+
+When both stay low, look for rules to remove. The agent counts by itself, so read them as a trend. A `+`, as in `1+`, means it could not see the whole conversation, for example after `/clear`.
 
 ---
 

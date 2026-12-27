@@ -71,10 +71,21 @@ You type only at the stops: answers, questions, "ok", and "done". A high-risk ch
 | Size | When | Who builds | Plan lives in | Stops |
 | --- | --- | --- | --- | --- |
 | **Trivial** | A typo, a rename, one line, and not high risk | Agent, directly | Nowhere | None |
-| **Small** | Not high risk, and it fits in one session, however many modules it touches | The agent in your session | `plans/<name>.md` | 1 and 3 |
-| **Large** | High risk, or too big for one session | A worker through `orca-delegate` | `openspec/changes/<name>/` | 1, 2 and 3 |
+| **Small** | It fits in one session, however many modules it touches | The agent in your session | `plans/<name>.md` | 1 and 3 |
+| **Large** | Too big for one session | A worker through `orca-delegate` | `openspec/changes/<name>/` | 1, 2 and 3 |
 
 **High risk**, even in one line: changing or deleting data already stored (a new table or an empty column is not), auth or permissions (who may see or do what), a breaking change to an API or contract whose callers this change does not update, payments, or security settings. Adding an optional field or a new endpoint is not a breaking change.
+
+Size decides the path, and risk decides the care. High risk does not make a change Large; it adds these to either size:
+
+| | Not high risk | High risk |
+| --- | --- | --- |
+| Before you approve | The flow and what can go wrong | Also the way back, and what cannot be undone (Stop 1 for Small, Stop 2 for Large) |
+| Questions on a Small change | One round of at most three | More rounds, until every choice that is hard to undo is made |
+| Review | `/code-review low` on Small, `medium` on Large | `/code-review medium` |
+| Merge | By itself when the pipeline is green | You merge |
+
+When a change turns out high risk only while it is being built, the agent stops and shows you the way back before it goes on.
 
 A Small change that alters behavior described in `openspec/specs/` updates that spec in the same change.
 
@@ -85,7 +96,7 @@ Say what you want the way you would tell a colleague: "the order button sends tw
 The agent:
 1. **Checks what is still open.** A PR/MR that waits for its merge, or an unrelated file with uncommitted changes, does not stop it: it names them in one line and goes on. It asks you only when the new change needs one of the same files, or when the current branch holds a change that is not pushed yet. If the previous PR has merged, it cleans up the old branch.
 2. **Reads** the code, `openspec/specs/`, and open changes, read-only. For a **bug**, it finds the root cause with evidence (`file:line`, input, wrong output). It never plans a fix for a guessed cause.
-3. **Asks** only what changes the plan and what the code does not answer. Small: at most three questions. Large: rounds of up to three, until nothing open would change the plan. For a bug or a Large change it first asks for your own guess, so you think before you see the answer ("skip" is fine). Every question looks like this:
+3. **Asks** only what changes the plan and what the code does not answer. Small: at most three questions. Large or high risk: rounds of up to three, until nothing open would change the plan. For a bug or a Large change it first asks for your own guess, so you think before you see the answer ("skip" is fine). Every question looks like this:
 
 ```
 ---
@@ -154,7 +165,7 @@ Say ok and I will build it.
 
 **Please check** holds what is easy to miss: what the agent decided without asking, which existing code it will imitate, and what can still go wrong.
 
-**■ Stop 1.** You check the flow, the points under "Please check", and the size (for Small, also the tasks), then say "ok". After that, the agent cuts the branch `feat|fix|chore/<name>` from an up-to-date `main`.
+**■ Stop 1.** You check the flow, the points under "Please check", and the size (for Small, also the tasks, and the way back when it is high risk), then say "ok". After that, the agent cuts the branch `feat|fix|chore/<name>` from an up-to-date `main`.
 
 ### ② Plan (Large only): `/opsx:propose <name>`
 
@@ -234,7 +245,7 @@ Either way:
 
 ### ④ Review
 
-1. `/code-review low` (Small) or `/code-review medium` (Large) looks for correctness bugs.
+1. `/code-review low`, or `/code-review medium` when the change is Large or high risk, looks for correctness bugs.
 2. `/ponytail-review` looks for over-engineering: what can be deleted or replaced by something that already exists.
 3. **Tries it for real** against each "Done when" of the brief: opens the screen, calls the endpoint, or runs the job on local or test data, and notes what it saw. Passing tests do not count. When it cannot run the change, or cannot tell that it stays away from production, it does not run it: it says so at Stop 3 and gives you the steps to try.
 
@@ -308,9 +319,9 @@ Answer `1B 2A`, or `done` to skip question 1, take the recommendations, and push
 - **Details:** type `details` for the table of steps with their `file:line` and a mark (`✓` as planned, `⚠` differs, `+` added, `−` missing), the key decisions, and the technical names.
 - **Re-explain:** if something does not land, say so or type `/wait-what`, and the agent re-explains it more simply.
 
-### ⑥ Done
+### ⑥ Ship
 
-When you say "done":
+When you say "done", the agent follows the `ship` skill:
 1. A Large change is archived (`/opsx:archive <name>`, "Sync now"), which merges its specs into `openspec/specs/`, and the archive is committed.
 2. The agent pushes the branch (you approve the push) and opens a PR/MR with auto-merge, or without it when the change is high risk.
 3. It watches the pipeline and reports. If the pipeline fails, it fixes it on the same branch.
@@ -442,7 +453,7 @@ The agent cannot edit `.claude/settings.json` or `.claude/hooks/` with its file 
 ```
 AGENTS.md                  the rulebook: sizes, workflow and stops, guardrails, git, reporting
 HARNESS-SETUP.md           installer the agent follows once in a new project, then deletes
-plans/<name>.md            a Small change: Brief, Flow, Tasks (each with Verify:), Review fixes
+plans/<name>.md            a Small change: Brief, Flow, Rollback (high risk), Tasks (each with Verify:), Review fixes
 openspec/
   config.yaml              project context and rules for Large-change documents
   specs/                   what the system does today (filled by archiving Large changes)
@@ -464,10 +475,11 @@ openspec/
 | `tdd` | ③ Build: how to write tests worth keeping | The agent |
 | `ponytail-review` | ④ Review: over-engineering | The agent |
 | `explain-back` | ⑤ Explain and Stop 3 | The agent |
+| `ship` | ⑥ Push, PR/MR, merge, cleanup, production check, rollback | The agent after your `done`, `merged`, or `promoted` |
 | `wait-what` | Re-explain more simply | You or the agent |
 | `handoff` | Move to a new session | You (`/handoff`) |
 
-`/code-review` is built into Claude Code. `/opsx:*` come from OpenSpec.
+In a project with this harness, `/ship` runs this skill and hides the `/ship` built into Claude Code. `/code-review` is built into Claude Code. `/opsx:*` come from OpenSpec.
 
 ---
 
@@ -494,7 +506,8 @@ openspec/
 
 | To change | Edit |
 | --- | --- |
-| What counts as Small or Large, the stops, review levels, git rules | `AGENTS.md` (loaded every turn, so keep it short) |
+| What counts as Small or Large, the stops, review levels, the git rules that always apply | `AGENTS.md` (loaded every turn, so keep it short) |
+| Push, PR/MR, merge, production check, stages, rollback | `.claude/skills/ship/SKILL.md` |
 | The brief, its questions, the Stop 1 layout, the planned flow | `.claude/skills/brief/SKILL.md` |
 | Rules for Large-change documents (proposal, specs, design, tasks) | `openspec/config.yaml`, and the template copy in `HARNESS-SETUP.md` |
 | The default worker (agent, model, effort); for one change or session, name it at Stop 2 instead | `.claude/skills/orca-delegate/SKILL.md` |

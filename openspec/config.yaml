@@ -15,4 +15,4 @@ rules:
   tasks:
     - Reuse before adding. Point each task to what already covers the need (this repository, the standard library, the platform, installed dependencies). For a new dependency, say why none of these does.
     - When a task adds a test, name the public interface it goes through (its seam).
-    - Keep the change small enough to build in one session; split larger work into several changes, the smallest useful one first.
+    - Keep the change small enough for one worker to finish; split larger work into several changes, the smallest useful one first.

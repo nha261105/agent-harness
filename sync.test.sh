@@ -27,7 +27,7 @@ write "$h/.claude/HARNESS_VERSION" 2.0.0
 write "$h/.claude/settings.json" '{"hook":".claude/hooks/guard.sh"}'
 write "$h/.claude/hooks/guard.sh" 'new guard'
 write "$h/.claude/skills/brief/SKILL.md" 'brief 2'
-write "$h/.claude/skills/ship/SKILL.md" 'ship'
+write "$h/.claude/skills/release/SKILL.md" 'release'
 write "$h/AGENTS.md" '# AGENTS.md' '' 'template' '' '## Choosing the path' '' 'path 2' '' '## Workflow' '' 'flow 2' '' '## Guardrails' '' 'rails' '' '## Git' '' 'git \1 & \n rules' '' '## Gotchas' '' '- none' '' '## Reporting' '' 'report'
 git -C "$h" add -A && git -C "$h" commit -qm 2
 
@@ -42,7 +42,7 @@ new_project() {
 
 new_project; before=$(sums "$tmp/p"); sync "$tmp/p"
 ok "without --apply nothing changes" '[ "$before" = "$(sums "$tmp/p")" ] && [ $code = 0 ]'
-ok "without --apply it lists the updates" 'grep -q "Would change" <<< "$out" && grep -q "add     .claude/skills/ship/SKILL.md" <<< "$out"'
+ok "without --apply it lists the updates" 'grep -q "Would change" <<< "$out" && grep -q "add     .claude/skills/release/SKILL.md" <<< "$out"'
 
 sync "$tmp/p" --apply; a=$(cat "$tmp/p/AGENTS.md")
 ok "unedited files are updated" 'grep -qx "brief 2" "$tmp/p/.claude/skills/brief/SKILL.md"'

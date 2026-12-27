@@ -321,9 +321,9 @@ Answer `1B 2A`, or `done` to skip question 1, take the recommendations, and push
 - **Details:** type `details` for the table of steps with their `file:line` and a mark (`✓` as planned, `⚠` differs, `+` added, `−` missing), the key decisions, and the technical names.
 - **Re-explain:** if something does not land, say so or type `/wait-what`, and the agent re-explains it more simply.
 
-### ⑥ Ship
+### ⑥ Release
 
-When you say "done", the agent first writes one line at the end of the plan, then follows the `ship` skill:
+When you say "done", the agent first writes one line at the end of the plan, then follows the `release` skill:
 
 ```
 Numbers: fixes after review 2 · asked again 1
@@ -488,11 +488,11 @@ openspec/
 | `tdd` | ③ Build: how to write tests worth keeping | The agent |
 | `ponytail-review` | ④ Review: over-engineering | The agent |
 | `explain-back` | ⑤ Explain and Stop 3 | The agent |
-| `ship` | ⑥ Push, PR/MR, merge, cleanup, production check, rollback | The agent after your `done`, `merged`, or `promoted` |
+| `release` | ⑥ Push, PR/MR, merge, cleanup, production check, rollback | The agent after your `done`, `merged`, or `promoted` |
 | `wait-what` | Re-explain more simply | You or the agent |
 | `handoff` | Move to a new session | You (`/handoff`) |
 
-In a project with this harness, `/ship` runs this skill and hides the `/ship` built into Claude Code. `/code-review` is built into Claude Code. `/opsx:*` come from OpenSpec.
+`/code-review` is built into Claude Code. So is `/ship`, which does not follow the stops of this workflow: here, use `release`. Never give a harness skill the name of a built-in command, because it would hide that command. `/opsx:*` come from OpenSpec.
 
 ---
 
@@ -558,7 +558,7 @@ With each change to a file that projects receive, raise `.claude/HARNESS_VERSION
 | To change | Edit |
 | --- | --- |
 | What counts as Small or Large, the stops, review levels, the git rules that always apply | `AGENTS.md` (loaded every turn, so keep it short) |
-| Push, PR/MR, merge, production check, stages, rollback | `.claude/skills/ship/SKILL.md` |
+| Push, PR/MR, merge, production check, stages, rollback | `.claude/skills/release/SKILL.md` |
 | The brief, its questions, the Stop 1 layout, the planned flow | `.claude/skills/brief/SKILL.md` |
 | Rules for Large-change documents (proposal, specs, design, tasks) | `openspec/config.yaml`, and the template copy in `HARNESS-SETUP.md` |
 | The default worker (agent, model, effort); for one change or session, name it at Stop 2 instead | `.claude/skills/orca-delegate/SKILL.md` |

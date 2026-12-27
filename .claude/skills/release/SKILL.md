@@ -1,5 +1,5 @@
 ---
-name: ship
+name: release
 description: Take a finished change to production by the project's git rules - push, open the pull or merge request, watch the pipeline, clean up, check production, roll back. Use when the human says done at Stop 3, when they say a request is merged or a stage is promoted, when a waiting request needs a fix, or when production is broken after a deploy.
 argument-hint: "<change-name>, merged, or promoted"
 ---

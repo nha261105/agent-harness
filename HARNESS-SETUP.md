@@ -27,7 +27,7 @@ Run `openspec init --tools claude,antigravity`. Check: `openspec list --json` re
 
 ## 2. Remove what `init` generated beyond the harness
 
-Delete `.claude/skills/openspec-*`, `.claude/commands/opsx/explore.md`, `.claude/commands/opsx/sync.md`, and `.claude/skills/grilling/` (left by an older harness). Leave the `.agents/` files `init` created; Antigravity reads them. Check: `.claude/skills/` holds no `openspec-*` entry and at least `brief`, `explain-back`, `handoff`, `orca-delegate`, `ponytail-review`, `present-plan`, `ship`, `tdd`, and `wait-what`, `.claude/hooks/guard.sh` exists, and `.claude/commands/opsx/` holds `apply.md`, `archive.md`, `propose.md`, and `update.md`.
+Delete `.claude/skills/openspec-*`, `.claude/commands/opsx/explore.md`, `.claude/commands/opsx/sync.md`, and `.claude/skills/grilling/` (left by an older harness). Leave the `.agents/` files `init` created; Antigravity reads them. Check: `.claude/skills/` holds no `openspec-*` entry and at least `brief`, `explain-back`, `handoff`, `orca-delegate`, `ponytail-review`, `present-plan`, `release`, `tdd`, and `wait-what`, `.claude/hooks/guard.sh` exists, and `.claude/commands/opsx/` holds `apply.md`, `archive.md`, `propose.md`, and `update.md`.
 
 Do not run `openspec update` afterwards; it regenerates what you just removed.
 
@@ -95,7 +95,7 @@ Check: `openspec context --json` returns a `root` and prints no warning (a warni
 
 ## 5. Branch and pipeline
 
-In `AGENTS.md`, `main` is production: each change is cut from `main`, reaches it through a merge request (GitLab) or pull request (GitHub) with auto-merge on (the human merges a high-risk change), and deploys once the pipeline's verify jobs pass. Skip this step when the repository has no remote `origin`, and say so in your final report. Otherwise read `git remote get-url origin` to tell GitLab from GitHub, then read the CI config (`.gitlab-ci.yml`, or `.github/workflows/`) and report whether it has verify jobs and a deploy job that runs on `main` after them. When the CI config, the branches, or the project's docs show a stage before production (staging, canary, a manual promote job), propose a `Deploy:` line in the form the `ship` skill gives, and once the human confirms it, write it under the `Verify:` line. Do not create or change the CI config or the platform settings here; those are the human's (step 7 lists the settings). Check: your final report names the platform and what the CI config has or lacks.
+In `AGENTS.md`, `main` is production: each change is cut from `main`, reaches it through a merge request (GitLab) or pull request (GitHub) with auto-merge on (the human merges a high-risk change), and deploys once the pipeline's verify jobs pass. Skip this step when the repository has no remote `origin`, and say so in your final report. Otherwise read `git remote get-url origin` to tell GitLab from GitHub, then read the CI config (`.gitlab-ci.yml`, or `.github/workflows/`) and report whether it has verify jobs and a deploy job that runs on `main` after them. When the CI config, the branches, or the project's docs show a stage before production (staging, canary, a manual promote job), propose a `Deploy:` line in the form the `release` skill gives, and once the human confirms it, write it under the `Verify:` line. Do not create or change the CI config or the platform settings here; those are the human's (step 7 lists the settings). Check: your final report names the platform and what the CI config has or lacks.
 
 ## 6. Delete this file
 

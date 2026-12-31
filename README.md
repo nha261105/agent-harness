@@ -368,6 +368,8 @@ Then `/clear` before the next change.
 | `promoted` | After you promote a stage to production (projects with a `Deploy:` line) | The agent checks production |
 | `/clear` | After done, or after Stop 2 on Large | Fresh context; the plan files hold the state |
 | `/handoff` | The session is long but the change is not done | Writes a handoff note; paste its last line into a new session |
+| `/system-map`, optionally with a part or a question | You are new to a repository, coming back to it, or want to know how or why something works | Opens a page with the parts, the flows, and the decisions with their sources; it is written to `/tmp`, never into the repository |
+| `/rederive` | You want to make sure you understand the design | Asks questions until you work out each decision yourself; progress goes to `.rederive/log.md`, which git ignores |
 
 ---
 
@@ -491,6 +493,8 @@ openspec/
 | `release` | ⑥ Push, PR/MR, merge, cleanup, production check, rollback | The agent after your `done`, `merged`, or `promoted` |
 | `wait-what` | Re-explain more simply | You or the agent |
 | `handoff` | Move to a new session | You (`/handoff`) |
+| `system-map` | Understand the system: how it works, why, where to start reading | You (`/system-map`), or the agent when you ask |
+| `rederive` | Understand the system: work its decisions out again yourself | You (`/rederive`) |
 
 `/code-review` is built into Claude Code. So is `/ship`, which does not follow the stops of this workflow: here, use `release`. Never give a harness skill the name of a built-in command, because it would hide that command. `/opsx:*` come from OpenSpec.
 

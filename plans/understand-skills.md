@@ -12,6 +12,8 @@ Assumptions:
 Decisions:
 - The interactive page stays the main output of `system-map`; the chat reply only sums it up. The human turned down a text-only answer because they want to keep the page.
 - The page is written to `/tmp/system-map/<repo>/`, never into the repository, so running the skill leaves `git status` unchanged. The cost: it can disappear after a restart and is then drawn again.
+- The flow stays drawn on the map as a metro line. A sample that drew it as one row per step was turned down, because it looked like a sequence diagram and lost the map.
+- The left column says what the system does, why it is built that way (gain, cost, source), and where to start reading. The filter by kind and the flow list went, so that the page did not get heavier.
 
 ## Flow
 
@@ -34,9 +36,9 @@ AFTER
 ## Tasks
 
 - [x] 1. Vendor `rederive` at commit `f8f4629` into `.claude/skills/rederive/`: user-only, without the end card and post link, scripts and LICENSE unchanged. Verify: `diff` against upstream shows only those edits, and `history.sh` runs on this repository.
-- [ ] 2. Copy `system-map` into `.claude/skills/system-map/` and adapt it: records before code, whole system or one part, a source for every decision, failures in the flow, page in `/tmp`. Verify: the sample page builds and shows them in a browser, and the skill no longer writes to `docs/`.
+- [x] 2. Copy `system-map` into `.claude/skills/system-map/` and adapt it: records before code, whole system or one part, a source for every decision, failures in the flow, page in `/tmp`. Verify: the sample page builds and shows them in a browser, and the skill no longer writes to `docs/`.
 - [x] 3. Make step 7 of the `brief` skill record the decisions. Verify: Grep finds "the decisions (each question answered before Stop 1".
-- [ ] 4. Add both skills to `README.md` and `HARNESS-SETUP.md`, and raise `.claude/HARNESS_VERSION` to 3.1.0. Verify: Grep finds both names in both files.
-- [ ] 5. Check the whole. Verify: `bash sync.test.sh` and `bash .claude/hooks/guard.test.sh` print no FAIL, and `/system-map` on this repository leaves `git status` unchanged.
+- [x] 4. Add both skills to `README.md` and `HARNESS-SETUP.md`, and raise `.claude/HARNESS_VERSION` to 3.1.0. Verify: Grep finds both names in both files.
+- [x] 5. Check the whole. Verify: `bash sync.test.sh` and `bash .claude/hooks/guard.test.sh` print no FAIL, and `/system-map` on this repository leaves `git status` unchanged.
 
 ## Review fixes

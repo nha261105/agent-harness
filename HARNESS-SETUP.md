@@ -27,7 +27,7 @@ Run `openspec init --tools claude,antigravity`. Check: `openspec list --json` re
 
 ## 2. Remove what `init` generated beyond the harness
 
-Delete `.claude/skills/openspec-*`, `.claude/commands/opsx/explore.md`, `.claude/commands/opsx/sync.md`, and `.claude/skills/grilling/` (left by an older harness). Leave the `.agents/` files `init` created; Antigravity reads them. Check: `.claude/skills/` holds no `openspec-*` entry and at least `brief`, `explain-back`, `handoff`, `orca-delegate`, `ponytail-review`, `present-plan`, `release`, `tdd`, and `wait-what`, `.claude/hooks/guard.sh` exists, and `.claude/commands/opsx/` holds `apply.md`, `archive.md`, `propose.md`, and `update.md`.
+Delete `.claude/skills/openspec-*`, `.claude/commands/opsx/explore.md`, `.claude/commands/opsx/sync.md`, and `.claude/skills/grilling/` (left by an older harness). Leave the `.agents/` files `init` created; Antigravity reads them. Check: `.claude/skills/` holds no `openspec-*` entry and at least `brief`, `explain-back`, `handoff`, `orca-delegate`, `ponytail-review`, `present-plan`, `rederive`, `release`, `system-map`, `tdd`, and `wait-what`, `.claude/hooks/guard.sh` exists, and `.claude/commands/opsx/` holds `apply.md`, `archive.md`, `propose.md`, and `update.md`.
 
 Do not run `openspec update` afterwards; it regenerates what you just removed.
 

@@ -756,8 +756,9 @@ const LKEY = 'sm-layout:' + MAP.meta.title;
 const nodePos = n => [n.id, n.col, n.row, n.x == null ? null : n.x, n.y == null ? null : n.y];
 const tablePos = t => [t.id, t.col, t.x == null ? null : t.x, t.y == null ? null : t.y];
 const ORIG = { nodes: MAP.nodes.map(nodePos), tables: MAP.tables.map(tablePos) };
+const DRAWN = JSON.stringify(ORIG); // a saved arrangement counts only for the map it was made on
 const layoutNow = () => ({ nodes: MAP.nodes.map(nodePos), tables: MAP.tables.map(tablePos) });
-const layoutChanged = () => JSON.stringify(layoutNow()) !== JSON.stringify(ORIG);
+const layoutChanged = () => JSON.stringify(layoutNow()) !== DRAWN;
 function applyLayout(v) {
   if (!v || !Array.isArray(v.nodes) || !Array.isArray(v.tables)) return;
   v.nodes.forEach(([id, c, r, x, y]) => {
@@ -775,9 +776,9 @@ function applyLayout(v) {
   const order = new Map(known.map(([id], i) => [id, i]));
   MAP.tables.sort((a, b) => (order.has(a.id) ? order.get(a.id) : 1e9) - (order.has(b.id) ? order.get(b.id) : 1e9));
 }
-function saveLayout() { store.set(LKEY, layoutChanged() ? JSON.stringify(layoutNow()) : ''); updateReset(); }
+function saveLayout() { store.set(LKEY, layoutChanged() ? JSON.stringify({ ...layoutNow(), drawn: DRAWN }) : ''); updateReset(); }
 function updateReset() { const on = layoutChanged(); [arch, flow, db].forEach(m => { if (m) m.st.reset.hidden = !on; }); }
-try { applyLayout(JSON.parse(store.get(LKEY) || 'null')); } catch (err) { /* ignore a broken saved layout */ }
+try { const v = JSON.parse(store.get(LKEY) || 'null'); if (v && v.drawn === DRAWN) applyLayout(v); } catch (err) { /* ignore a broken saved layout */ }
 computeGrid();
 
 let PLANS = [];
@@ -1188,7 +1189,7 @@ function relations() {
     if (!c.ref) return;
     const [pt, pc] = c.ref.split('.');
     if (!T[pt]) return;
-    rels.push({ id: `${t.id}.${c.name}`, child: t.id, ccol: c.name, parent: pt, pcol: pc, soft: c.key !== 'fk' || T[pt].db !== t.db });
+    rels.push({ id: `${t.id}.${c.name}`, child: t.id, ccol: c.name, parent: pt, pcol: pc, soft: !(c.key === 'fk' || c.fk) || T[pt].db !== t.db });
   }));
   return rels;
 }
@@ -1248,8 +1249,9 @@ function buildDb() {
 }
 /* Spread: how far apart the parts sit. Auto fills the canvas; the slider sets it by hand. */
 const spread = { arch: null, db: null };
+const mapStage = () => (state.tab === 'flow' ? flow.st : arch.st); // a hidden stage has no size
 function autoSpread(kind) {
-  const st = kind === 'db' ? db.st : arch.st, R = st.room();
+  const st = kind === 'db' ? db.st : mapStage(), R = st.room();
   if (!R.w || !R.h) return 1;
   if (kind === 'db') {
     const w0 = D.pad * 2 + 40 + dbCols * D.tw + (dbCols - 1) * D0.gap;
@@ -1268,7 +1270,7 @@ function applySpread(kind) {
   } else {
     G.cw = Math.round(G.w + (G0.cw - G.w) * f);
     // Rows may move further apart than columns: a wide map leaves empty space above and below.
-    const R = arch.st.room(), rows = maxRow + 1, scale = Math.min(1, (R.w - 40) / (G.pad * 2 + (maxCol + 1) * G.cw));
+    const R = mapStage().room(), rows = maxRow + 1, scale = Math.min(1, (R.w - 40) / (G.pad * 2 + (maxCol + 1) * G.cw));
     const fy = R.h ? ((R.h - 40) / scale - G.pad * 2 - G.top - rows * G.h) / (rows * (G0.ch - G.h)) : f;
     G.ch = Math.round(G.h + (G0.ch - G.h) * (spread[kind] != null ? f : clamp(fy, f, 1.6)));
     arch.st.spread.value = flow.st.spread.value = String(f);
@@ -1382,7 +1384,7 @@ function renderDbPanel(q = '') {
     h('b', '', hd, d.name);
     if (d.node && N[d.node]) {
       const go = h('button', '', hd, 'Trên kiến trúc ↗'); go.type = 'button';
-      go.addEventListener('click', () => { navigate('arch'); openNode(d.node); });
+      go.addEventListener('click', () => { setTab('arch'); navigate('arch'); openNode(d.node); }); // the tab first: changing it closes the drawer
     }
     tables.forEach(({ t, cols }) => {
       const b = h('button', 'tbl-btn', g); b.type = 'button'; b.dataset.table = t.id;

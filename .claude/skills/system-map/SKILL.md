@@ -55,7 +55,7 @@ Read `<skill>/example/map.json` for the shape, and replace all of its content:
   - `fail` is "If <condition>: <what happens, and what is left half done>", for each step whose failure the code handles or visibly does not.
   - `text`, optional, is one more sentence. `src` is the `path::symbol` to read.
   - `result` is what the user has at the end.
-- `databases` and `tables`, only when there is a database: `{ id, name, node, engine }` and `{ id, db, col, note, columns[] }`, each column `{ name, type, key, ref, note, nullable }`. `key` is `pk`, `fk`, or `uk`; `ref` is `"table.column"`, without `key: "fk"` when there is no real foreign key. Tables with the same `col` stack; give each database its own columns.
+- `databases` and `tables`, only when there is a database: `{ id, name, node, engine }` and `{ id, db, col, note, columns[] }`, each column `{ name, type, key, ref, note, nullable }`. `key` is `pk`, `fk`, or `uk`; `ref` is `"table.column"`, without `key: "fk"` when there is no real foreign key. A primary key that is also a foreign key has `key: "pk"` and `fk: true`. Tables with the same `col` stack; give each database its own columns.
 
 ## 5. Build and open
 

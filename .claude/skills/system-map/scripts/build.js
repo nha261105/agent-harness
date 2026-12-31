@@ -37,6 +37,7 @@ nodes.forEach(n => {
   if (!n.name) err(`node "${n.id}": missing name`);
   else if (n.name.length > 18) err(`node "${n.id}": name longer than 18 characters is cut off on the card`);
   if (n.sub && n.sub.length > 20) err(`node "${n.id}": sub longer than 20 characters is cut off on the card`);
+  ['tech', 'src'].forEach(k => { if (n[k] != null && !Array.isArray(n[k])) err(`node "${n.id}": ${k} must be an array`); });
   if (!KINDS.includes(n.kind)) err(`node "${n.id}": kind must be one of ${KINDS.join(', ')}`);
   if (!isCell(n.col) || !isCell(n.row)) err(`node "${n.id}": col and row must be whole numbers >= 0`);
   else {

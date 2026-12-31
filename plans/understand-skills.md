@@ -42,3 +42,9 @@ AFTER
 - [x] 5. Check the whole. Verify: `bash sync.test.sh` and `bash .claude/hooks/guard.test.sh` print no FAIL, and `/system-map` on this repository leaves `git status` unchanged.
 
 ## Review fixes
+
+- [x] R1 The "on the map" button of a database closed the part's details as soon as they opened. Verify: a click test finds them open.
+- [x] R2 An arrangement saved in the browser was applied to a redrawn map and put cards on top of each other. Verify: one saved for another grid is ignored.
+- [x] R3 Resizing the window on the flow tab squeezed the map. Verify: the row gap is the same before and after.
+- [x] R4 A primary key that is also a foreign key was drawn as "no foreign key". Verify: with `fk: true` its line is solid.
+- [x] R5 `src` or `tech` given as text passed the build and broke the part's details. Verify: the build reports it.

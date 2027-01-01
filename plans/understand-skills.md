@@ -48,3 +48,5 @@ AFTER
 - [x] R3 Resizing the window on the flow tab squeezed the map. Verify: the row gap is the same before and after.
 - [x] R4 A primary key that is also a foreign key was drawn as "no foreign key". Verify: with `fk: true` its line is solid.
 - [x] R5 `src` or `tech` given as text passed the build and broke the part's details. Verify: the build reports it.
+- [x] R6 `history.sh` of `rederive` printed the history of the current repository when the path was wrong (the human chose to fix it, one line away from upstream). Verify: a wrong path ends with an error and no history.
+- [x] R7 The page template still held code nothing used (`cellAt`, `tableCols`, three CSS rules). Verify: no function or rule is left unused, and the page works as before.

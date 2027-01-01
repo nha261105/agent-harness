@@ -76,7 +76,6 @@ code, .mono { font-family: var(--mono); }
 }
 .brand { min-width: 0; display: flex; align-items: baseline; gap: 12px; }
 .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
-.brand p { margin: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tabs { display: flex; gap: 2px; margin-left: auto; }
 .tab {
   border: 0; background: none; cursor: pointer; padding: 8px 14px; border-radius: 8px;
@@ -156,8 +155,6 @@ main { flex: 1; min-height: 0; position: relative; }
 .card small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card:hover { border-color: var(--subtle); }
 .card.dragging, .tbl.dragging { z-index: 5; cursor: grabbing; box-shadow: var(--shadow-lg); transition: none; }
-.cell-ghost.bad { border-color: #c2410c; background: rgb(194 65 12 / 0.08); }
-.cell-ghost { position: absolute; z-index: 1; border: 2px dashed var(--accent); border-radius: 14px; background: var(--accent-soft); pointer-events: none; }
 .card.sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .card.on { border-color: var(--lc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lc) 16%, transparent); }
 .card.on .ic { color: var(--lc); }
@@ -795,12 +792,6 @@ planArch();
 
 /* ---------- dragging cards and tables in map coordinates ---------- */
 let dragJustEnded = false;
-function cellAt(x, y) {
-  return {
-    col: clamp(Math.round((x - G.pad - (G.cw - G.w) / 2) / G.cw), 0, maxCol + 1),
-    row: clamp(Math.round((y - cellTop(0) - (G.ch - G.h) / 2 - 10) / G.ch), 0, maxRow + 1)
-  };
-}
 function dragElement(ev, st, el, start, onMove, onDrop) {
   if (ev.button !== 0) return;
   ev.stopPropagation();
@@ -1286,16 +1277,6 @@ function respread(kind) {
   else { relayoutArch(); [arch, flow].forEach(m => { if (m.st.root.offsetParent) m.st.fit(false); else m.st.fitted = false; }); }
 }
 function relayoutDb() { layoutTables(); layoutRels(); closeDrawer(); drawDb(db); }
-function tableCols(t) {
-  const others = MAP.tables.filter(o => o !== t);
-  const own = new Set(others.filter(o => o.db === t.db).map(o => o.col));
-  const ok = new Set();
-  for (let c = 0; c <= dbCols; c++) {
-    const here = others.filter(o => o.col === c);
-    if (here.length ? here.every(o => o.db === t.db) : (c === t.col || own.size === 0 || own.has(c - 1) || own.has(c + 1))) ok.add(c);
-  }
-  return ok;
-}
 function dragTable(ev, m, t, el) {
   const touching = RELS.filter(r => r.child === t.id || r.parent === t.id);
   dragElement(ev, m.st, el, { ...tblBox[t.id] }, (x, y) => {

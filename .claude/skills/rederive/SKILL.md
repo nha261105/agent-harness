@@ -93,4 +93,4 @@ When the session ends, tell them their work is logged at the full path of `log.m
 - Keep messages short.
 - One question per message. Before sending, count the question marks and requests ("can you", "try to"). Keep the first and cut the rest.
 
-<!-- Vendored from github.com/EricJujianZou/rederive (MIT, see LICENSE), commit f8f4629, with the end card and post link removed. -->
+<!-- Vendored from github.com/EricJujianZou/rederive (MIT, see LICENSE), commit f8f4629, with the end card and post link removed, and history.sh stopping on a wrong path. -->

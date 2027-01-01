@@ -50,3 +50,5 @@ AFTER
 - [x] R5 `src` or `tech` given as text passed the build and broke the part's details. Verify: the build reports it.
 - [x] R6 `history.sh` of `rederive` printed the history of the current repository when the path was wrong (the human chose to fix it, one line away from upstream). Verify: a wrong path ends with an error and no history.
 - [x] R7 The page template still held code nothing used (`cellAt`, `tableCols`, three CSS rules). Verify: no function or rule is left unused, and the page works as before.
+
+Numbers: fixes after review 7 · asked again 1

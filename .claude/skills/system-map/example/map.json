@@ -1,0 +1,687 @@
+{
+  "meta": {
+    "title": "Order Platform",
+    "about": "Nhận đơn, giữ hàng và thu tiền cho cửa hàng online.",
+    "style": "Nhiều service nhỏ, mỗi service một database, báo nhau qua sự kiện."
+  },
+  "decisions": [
+    {
+      "id": "own-db",
+      "title": "Mỗi service một database",
+      "gain": "sửa service này không đụng service kia",
+      "cost": "không gộp được dữ liệu bằng một câu truy vấn",
+      "nodes": [
+        "order",
+        "inv",
+        "pay",
+        "orderdb",
+        "invdb",
+        "paydb"
+      ],
+      "source": {
+        "kind": "plan",
+        "ref": "plans/split-services.md"
+      }
+    },
+    {
+      "id": "events",
+      "title": "Gửi mail qua sự kiện, không gửi ngay",
+      "gain": "mail lỗi không làm hỏng đơn",
+      "cost": "mail có thể đến trễ",
+      "nodes": [
+        "pay",
+        "broker",
+        "notify"
+      ],
+      "source": {
+        "kind": "commit",
+        "ref": "4c1e9ab"
+      }
+    },
+    {
+      "id": "reserve",
+      "title": "Giữ hàng có hạn 15 phút",
+      "gain": "đơn bỏ dở không khoá kho",
+      "cost": "khách trả tiền chậm có thể mất chỗ",
+      "nodes": [
+        "order",
+        "inv",
+        "invdb"
+      ],
+      "source": {
+        "kind": "code",
+        "ref": "services/inventory/reserve.go:42"
+      }
+    }
+  ],
+  "start": [
+    {
+      "at": "services/order/src/checkout.ts::placeOrder",
+      "why": "cả luồng đặt hàng đi qua đây"
+    },
+    {
+      "at": "services/payment/outbox.py::publish",
+      "why": "nơi mọi sự kiện được phát"
+    }
+  ],
+  "groups": [
+    {
+      "id": "access",
+      "label": "Truy cập"
+    },
+    {
+      "id": "partners",
+      "label": "Bên ngoài"
+    },
+    {
+      "id": "core",
+      "label": "Nghiệp vụ"
+    },
+    {
+      "id": "events",
+      "label": "Sự kiện"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "app",
+      "group": "access",
+      "name": "Web / Mobile App",
+      "kind": "client",
+      "sub": "Giỏ hàng · Checkout",
+      "col": 0,
+      "row": 0,
+      "desc": "Ứng dụng của khách: xem giỏ hàng, đặt đơn và theo dõi trạng thái thanh toán.",
+      "tech": [
+        "React",
+        "React Native"
+      ],
+      "src": [
+        "apps/web",
+        "apps/mobile"
+      ]
+    },
+    {
+      "id": "gw",
+      "group": "access",
+      "name": "API Gateway",
+      "kind": "gateway",
+      "sub": "Auth · Rate limit",
+      "col": 1,
+      "row": 0,
+      "desc": "Cửa vào duy nhất của hệ thống: xác minh JWT, giới hạn tốc độ theo người dùng rồi chuyển request tới service.",
+      "tech": [
+        "Nginx"
+      ],
+      "src": [
+        "infra/gateway/nginx.conf"
+      ]
+    },
+    {
+      "id": "idp",
+      "group": "partners",
+      "name": "Identity Provider",
+      "kind": "external",
+      "icon": "key",
+      "sub": "OIDC · JWKS",
+      "col": 2,
+      "row": 0,
+      "desc": "Cấp và ký token đăng nhập. Gateway tải khóa công khai (JWKS) để kiểm chữ ký token.",
+      "tech": [
+        "Keycloak"
+      ]
+    },
+    {
+      "id": "psp",
+      "group": "partners",
+      "name": "Cổng thanh toán",
+      "kind": "external",
+      "icon": "card",
+      "sub": "Charge · Webhook",
+      "col": 3,
+      "row": 0,
+      "desc": "Đối tác thu tiền. Nhận lệnh charge và gọi lại webhook khi có kết quả."
+    },
+    {
+      "id": "order",
+      "group": "core",
+      "name": "Order Service",
+      "kind": "service",
+      "sub": "Đơn · Trạng thái",
+      "col": 0,
+      "row": 1,
+      "desc": "Nhận đơn, giữ hàng, yêu cầu thanh toán và cập nhật trạng thái đơn. Chống tạo đơn trùng bằng idempotency key sống 24 giờ.",
+      "tech": [
+        "Node.js",
+        "Express"
+      ],
+      "src": [
+        "services/order/src"
+      ]
+    },
+    {
+      "id": "inv",
+      "group": "core",
+      "name": "Inventory Service",
+      "kind": "service",
+      "sub": "Tồn kho · Giữ hàng",
+      "col": 1,
+      "row": 1,
+      "desc": "Giữ hàng tạm cho đơn đang thanh toán và tự nhả khi bản giữ hết hạn.",
+      "tech": [
+        "Go"
+      ],
+      "src": [
+        "services/inventory"
+      ]
+    },
+    {
+      "id": "pay",
+      "group": "core",
+      "name": "Payment Service",
+      "kind": "service",
+      "sub": "Charge · Đối soát",
+      "col": 2,
+      "row": 1,
+      "desc": "Gọi cổng thanh toán, nhận webhook, ghi giao dịch và phát sự kiện qua outbox.",
+      "tech": [
+        "Python",
+        "FastAPI"
+      ],
+      "src": [
+        "services/payment"
+      ]
+    },
+    {
+      "id": "broker",
+      "group": "events",
+      "name": "Message Broker",
+      "kind": "queue",
+      "sub": "Sự kiện, có thể lặp",
+      "col": 3,
+      "row": 1,
+      "desc": "Phân phối sự kiện thanh toán tới các consumer. Một sự kiện có thể tới hơn một lần, nên consumer phải bỏ qua bản trùng.",
+      "tech": [
+        "RabbitMQ"
+      ]
+    },
+    {
+      "id": "orderdb",
+      "group": "core",
+      "name": "Order DB",
+      "kind": "database",
+      "sub": "PostgreSQL",
+      "col": 0,
+      "row": 2,
+      "db": "order-db",
+      "desc": "Database riêng của Order Service."
+    },
+    {
+      "id": "invdb",
+      "group": "core",
+      "name": "Inventory DB",
+      "kind": "database",
+      "sub": "PostgreSQL",
+      "col": 1,
+      "row": 2,
+      "db": "inventory-db",
+      "desc": "Database riêng của Inventory Service."
+    },
+    {
+      "id": "paydb",
+      "group": "core",
+      "name": "Payment DB",
+      "kind": "database",
+      "sub": "PostgreSQL",
+      "col": 2,
+      "row": 2,
+      "db": "payment-db",
+      "desc": "Giao dịch và outbox của Payment Service."
+    },
+    {
+      "id": "notify",
+      "group": "events",
+      "name": "Notification",
+      "kind": "worker",
+      "sub": "Email · Push",
+      "col": 3,
+      "row": 2,
+      "desc": "Nghe sự kiện thanh toán và gửi email hoặc thông báo đẩy cho khách.",
+      "tech": [
+        "Node.js"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "app",
+      "to": "gw",
+      "label": "HTTPS",
+      "kind": "call"
+    },
+    {
+      "id": "e2",
+      "from": "gw",
+      "to": "idp",
+      "label": "JWKS",
+      "kind": "call"
+    },
+    {
+      "id": "e3",
+      "from": "gw",
+      "to": "order",
+      "label": "REST",
+      "kind": "call"
+    },
+    {
+      "id": "e4",
+      "from": "order",
+      "to": "inv",
+      "label": "Giữ hàng",
+      "kind": "call"
+    },
+    {
+      "id": "e5",
+      "from": "order",
+      "to": "pay",
+      "label": "Yêu cầu thanh toán",
+      "kind": "call"
+    },
+    {
+      "id": "e6",
+      "from": "pay",
+      "to": "psp",
+      "label": "Charge · Webhook",
+      "kind": "call",
+      "both": true,
+      "desc": "Payment gọi charge; cổng thanh toán gọi lại webhook với kết quả."
+    },
+    {
+      "id": "e7",
+      "from": "order",
+      "to": "orderdb",
+      "kind": "data"
+    },
+    {
+      "id": "e8",
+      "from": "inv",
+      "to": "invdb",
+      "kind": "data"
+    },
+    {
+      "id": "e9",
+      "from": "pay",
+      "to": "paydb",
+      "kind": "data"
+    },
+    {
+      "id": "e10",
+      "from": "pay",
+      "to": "broker",
+      "label": "Phát sự kiện",
+      "kind": "async",
+      "desc": "PaymentSucceeded, PaymentFailed. Gửi qua outbox để không mất sự kiện khi broker tạm lỗi."
+    },
+    {
+      "id": "e11",
+      "from": "broker",
+      "to": "notify",
+      "label": "Subscribe",
+      "kind": "async"
+    }
+  ],
+  "lines": [
+    {
+      "id": "checkout",
+      "name": "Đặt hàng",
+      "color": "#3f63b5",
+      "desc": "Từ lúc khách bấm đặt hàng tới khi nhận kết quả.",
+      "steps": [
+        {
+          "title": "Khách bấm đặt hàng, ứng dụng gửi đơn tới Order",
+          "path": [
+            "app",
+            "gw",
+            "order"
+          ],
+          "fail": "Nếu chưa đăng nhập: Gateway từ chối, chưa có gì được lưu.",
+          "text": "Gateway kiểm token rồi mới chuyển đơn vào trong.",
+          "src": "infra/gateway/nginx.conf"
+        },
+        {
+          "title": "Order nhờ Inventory giữ hàng trong 15 phút",
+          "path": [
+            "order",
+            "inv",
+            "invdb"
+          ],
+          "fail": "Nếu hết hàng: dừng ở đây và báo khách, chưa có đơn nào.",
+          "text": "Giữ theo từng mã hàng, hết 15 phút thì tự nhả.",
+          "src": "services/inventory/reserve.go::Reserve"
+        },
+        {
+          "title": "Order lưu đơn, trạng thái \"chờ thanh toán\"",
+          "path": [
+            "order",
+            "orderdb"
+          ],
+          "text": "Lưu kèm một mã chống trùng, nên bấm hai lần vẫn chỉ có một đơn.",
+          "src": "services/order/src/checkout.ts::saveOrder"
+        },
+        {
+          "title": "Payment thu tiền qua cổng thanh toán",
+          "path": [
+            "order",
+            "pay",
+            "psp"
+          ],
+          "fail": "Nếu không thu được: đơn vẫn chờ, hàng tự nhả sau 15 phút.",
+          "src": "services/payment/charge.py::charge"
+        },
+        {
+          "title": "Payment báo \"đã thu tiền\", khách được gửi mail",
+          "path": [
+            "pay",
+            "broker",
+            "notify"
+          ],
+          "fail": "Nếu gửi mail lỗi: đơn không bị ảnh hưởng, mail được gửi lại.",
+          "src": "services/payment/outbox.py::publish"
+        },
+        {
+          "title": "Order báo kết quả cho khách",
+          "path": [
+            "order",
+            "gw",
+            "app"
+          ],
+          "src": "services/order/src/checkout.ts::placeOrder"
+        }
+      ],
+      "result": "Khách có một đơn đã trả tiền và một mail xác nhận"
+    },
+    {
+      "id": "webhook",
+      "name": "Webhook thanh toán",
+      "color": "#c4602f",
+      "desc": "Cổng thanh toán báo kết quả sau, không theo request ban đầu.",
+      "steps": [
+        {
+          "title": "Cổng thanh toán báo kết quả thu tiền cho Payment",
+          "path": [
+            "psp",
+            "pay"
+          ],
+          "fail": "Nếu chữ ký sai: bỏ qua, không ghi gì.",
+          "src": "services/payment/webhook.py::receive"
+        },
+        {
+          "title": "Payment lưu giao dịch và sự kiện cùng một lúc",
+          "path": [
+            "pay",
+            "paydb"
+          ],
+          "fail": "Nếu lưu lỗi: không có gì được ghi, cổng thanh toán gọi lại sau.",
+          "src": "services/payment/webhook.py::record"
+        },
+        {
+          "title": "Payment phát sự kiện, Notification gửi mail",
+          "path": [
+            "pay",
+            "broker",
+            "notify"
+          ],
+          "fail": "Nếu sự kiện tới hai lần: bản thứ hai bị bỏ qua.",
+          "src": "services/payment/outbox.py::publish"
+        }
+      ],
+      "result": "Giao dịch được ghi đúng một lần và khách được báo"
+    }
+  ],
+  "databases": [
+    {
+      "id": "order-db",
+      "name": "Order DB",
+      "node": "orderdb",
+      "engine": "PostgreSQL 16"
+    },
+    {
+      "id": "inventory-db",
+      "name": "Inventory DB",
+      "node": "invdb",
+      "engine": "PostgreSQL 16"
+    },
+    {
+      "id": "payment-db",
+      "name": "Payment DB",
+      "node": "paydb",
+      "engine": "PostgreSQL 16"
+    }
+  ],
+  "tables": [
+    {
+      "id": "orders",
+      "db": "order-db",
+      "col": 0,
+      "note": "Đơn hàng và trạng thái vòng đời",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "customer_id",
+          "type": "uuid",
+          "note": "Lấy từ token đăng nhập"
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)",
+          "note": "PENDING · PAID · CANCELLED"
+        },
+        {
+          "name": "total_amount",
+          "type": "numeric(12,2)"
+        },
+        {
+          "name": "idempotency_key",
+          "type": "varchar(64)",
+          "key": "uk",
+          "note": "Chống tạo đơn trùng trong 24 giờ"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        }
+      ]
+    },
+    {
+      "id": "order_items",
+      "db": "order-db",
+      "col": 1,
+      "note": "Dòng hàng của đơn",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "key": "pk"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "key": "fk",
+          "ref": "orders.id"
+        },
+        {
+          "name": "sku",
+          "type": "varchar(32)",
+          "ref": "stock.sku",
+          "note": "Trỏ sang Inventory DB, không có khóa ngoại"
+        },
+        {
+          "name": "qty",
+          "type": "int"
+        },
+        {
+          "name": "unit_price",
+          "type": "numeric(12,2)"
+        }
+      ]
+    },
+    {
+      "id": "order_status_history",
+      "db": "order-db",
+      "col": 1,
+      "note": "Mỗi lần đơn đổi trạng thái",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "key": "pk"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "key": "fk",
+          "ref": "orders.id"
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "changed_at",
+          "type": "timestamptz"
+        }
+      ]
+    },
+    {
+      "id": "stock",
+      "db": "inventory-db",
+      "col": 2,
+      "note": "Tồn kho theo SKU",
+      "columns": [
+        {
+          "name": "sku",
+          "type": "varchar(32)",
+          "key": "pk"
+        },
+        {
+          "name": "available",
+          "type": "int"
+        },
+        {
+          "name": "reserved",
+          "type": "int"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        }
+      ]
+    },
+    {
+      "id": "reservations",
+      "db": "inventory-db",
+      "col": 2,
+      "note": "Hàng đang giữ cho đơn, có hạn",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "ref": "orders.id",
+          "note": "Trỏ sang Order DB, không có khóa ngoại"
+        },
+        {
+          "name": "sku",
+          "type": "varchar(32)",
+          "key": "fk",
+          "ref": "stock.sku"
+        },
+        {
+          "name": "qty",
+          "type": "int"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz"
+        }
+      ]
+    },
+    {
+      "id": "payments",
+      "db": "payment-db",
+      "col": 3,
+      "note": "Mỗi lần charge",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "ref": "orders.id",
+          "note": "Trỏ sang Order DB, không có khóa ngoại"
+        },
+        {
+          "name": "amount",
+          "type": "numeric(12,2)"
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "provider_ref",
+          "type": "varchar(64)",
+          "key": "uk"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        }
+      ]
+    },
+    {
+      "id": "outbox",
+      "db": "payment-db",
+      "col": 3,
+      "note": "Sự kiện chờ đẩy lên broker",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "key": "pk"
+        },
+        {
+          "name": "payment_id",
+          "type": "uuid",
+          "key": "fk",
+          "ref": "payments.id"
+        },
+        {
+          "name": "type",
+          "type": "varchar(64)"
+        },
+        {
+          "name": "payload",
+          "type": "jsonb"
+        },
+        {
+          "name": "published_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      ]
+    }
+  ]
+}

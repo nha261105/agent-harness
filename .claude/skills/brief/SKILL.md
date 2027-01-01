@@ -20,7 +20,7 @@ Turn the human's intent into a brief they understand well enough to decide on. F
 6. **Stop 1.** Send one message of at most 45 lines, in the layout under "Stop 1" below. Then wait. Edit no file before the human says ok.
 7. **After ok.**
    - In a git repository, cut the branch first, as the Git section of `AGENTS.md` says: `git switch main`, `git pull --ff-only` (when `origin` exists), then `git switch -c <feat|fix|chore>/<name>` (`fix` for a bug). Use the branch the environment assigns instead, when it assigns one.
-   - Small: write `plans/<name>.md` with `## Brief` (what, why, out of scope, done when, assumptions, and the cause for a bug), `## Flow` (Before and After from Stop 1, as the human approved them), `## Rollback` (high risk only: the way back from Stop 1), `## Tasks` (the tasks as `- [ ]` checkboxes), and an empty `## Review fixes`, then continue with Build as `AGENTS.md` describes.
+   - Small: write `plans/<name>.md` with `## Brief` (what, why, out of scope, done when, assumptions, the decisions (each question answered before Stop 1, with the option picked and its reason, so the reason can be found later), and the cause for a bug), `## Flow` (Before and After from Stop 1, as the human approved them), `## Rollback` (high risk only: the way back from Stop 1), `## Tasks` (the tasks as `- [ ]` checkboxes), and an empty `## Review fixes`, then continue with Build as `AGENTS.md` describes.
    - Large: run `/opsx:propose <name>` with the brief, the assumptions, the cause for a bug, and the planned flow as input, then show the plan with the `present-plan` skill and wait for the human to approve it (Stop 2).
 
 ## Questions
